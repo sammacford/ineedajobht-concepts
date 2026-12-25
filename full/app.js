@@ -60,6 +60,23 @@ I18N.en.pickLaneH='Pick your lane.';I18N.es.pickLaneH='Elige tu camino.';
 I18N.en.laneSubH='Fourteen in. Tap one — the jobs below change instantly, and the count is real.';I18N.es.laneSubH='Catorce categorías. Toca una y los empleos de abajo cambian al instante, y el conteo es real.';
 I18N.en.leaderHH='Healthcare leadership, too.';I18N.es.leaderHH='Liderazgo en salud también.';
 I18N.en.leaderLH='Houston is a healthcare city. Alongside bedside and support roles, this board carries healthcare leadership and management — including Medicare Advantage network operations and other executive-level roles. Tap a role to see its single listing.';I18N.es.leaderLH='Houston es una ciudad de salud. Además de los empleos junto a la cama del paciente y de apoyo, este tablero trae liderazgo y gerencia en salud, incluidas las operaciones de red de Medicare Advantage y otros puestos ejecutivos. Toca un puesto para ver su único anuncio.';
+
+// Round B: Saved / Sign In / Employers keys (added Dec 25, 2026)
+I18N.en.savedH='Saved jobs.';I18N.es.savedH='Empleos guardados.';
+I18N.en.savedLede='The jobs you saved, in one place. Tap any job to see it and apply.';I18N.es.savedLede='Los empleos que guardaste, en un solo lugar. Toca cualquier empleo para verlo y postularte.';
+I18N.en.savedBandH='Keep them with an account.';I18N.es.savedBandH='Guárdalos con una cuenta.';
+I18N.en.savedBandL='Sign in and your saved jobs and job alerts travel with your account — get told when a matching job lands.';I18N.es.savedBandL='Inicia sesión y tus empleos guardados y tus alertas de empleo viajan con tu cuenta: te avisamos cuando llegue un empleo que te convenga.';
+I18N.en.related='More sample jobs';I18N.es.related='Más empleos de muestra';
+I18N.en.signinWork='What kind of work should we alert you about?';I18N.es.signinWork='¿Sobre qué tipo de trabajo quieres que te avisemos?';
+I18N.en.signinWhere='Where? (optional)';I18N.es.signinWhere='¿Dónde? (opcional)';
+I18N.en.signinFreq='How often? (optional)';I18N.es.signinFreq='¿Con qué frecuencia? (opcional)';
+I18N.en.signinBandH='Not signed in yet?';I18N.es.signinBandH='¿Aún no has iniciado sesión?';
+I18N.en.signinBandL='No account, no paywall — just saved jobs and job alerts.';I18N.es.signinBandL='Sin cuenta, sin pago: solo empleos guardados y alertas de empleo.';
+I18N.en.freqDaily='Daily';I18N.es.freqDaily='Diario';
+I18N.en.freqWeekly='Weekly';I18N.es.freqWeekly='Semanal';
+I18N.en.empFoundH='Founding employers.';I18N.es.empFoundH='Empleadores fundadores.';
+I18N.en.empFoundL='The first 50 Houston employers get their first Featured post free.';I18N.es.empFoundL='Los primeros 50 empleadores de Houston reciben gratis su primer anuncio Destacado.';
+document.addEventListener('DOMContentLoaded',function(){var sf=document.getElementById('sfreq');if(sf){for(var i=0;i<sf.options.length;i++){var o=sf.options[i];var tx=o.textContent.trim();if(tx==='Daily')o.textContent=t('freqDaily');else if(tx==='Weekly')o.textContent=t('freqWeekly');}}});
 I18N.en.todayLede=function(n){return 'Pay is shown on every listing. Houston and within 50 miles of downtown only — '+n+' samples, 6 in every category.';};I18N.es.todayLede=function(n){return 'El pago aparece en cada anuncio. Solo Houston y a menos de 50 millas del centro: '+n+' empleos de muestra, 6 en cada categoría.';};
 I18N.en.noResultsH='No sample matches - clear the search or pick another lane.';I18N.es.noResultsH='No hay muestras que coincidan: borra la búsqueda o elige otra categoría.';
 I18N.en.noResultsJ='No sample matches — use Clear all filters and try again.';I18N.es.noResultsJ='No hay muestras que coincidan: usa Borrar todos los filtros e inténtalo de nuevo.';

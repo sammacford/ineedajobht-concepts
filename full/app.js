@@ -118,3 +118,10 @@ document.addEventListener('DOMContentLoaded',function(){var fc=document.getEleme
 document.addEventListener('DOMContentLoaded',function(){var el=document.querySelector('#lanes .lede');if(el)el.textContent=t('laneSubH');});
 
 
+
+EMP_ES['Employer Plan — $99/month.']='Plan para empleadores: $99/mes.';
+EMP_ES['$99/month']='$99/mes';
+EMP_ES['Start the Employer Plan — $99/mo (concept)']='Comenzar el Plan para empleadores: $99/mes (concepto)';
+EMP_ES['Employer Plan — $99/month (unlimited posts + featured rotation)']='Plan para empleadores: $99/mes (publicaciones ilimitadas + rotación destacada)';
+EMP_ES['Tell us about your local business and the category you would like to sponsor. This form is a concept — it sends nothing.']='Cuéntanos sobre tu negocio local y la categoría que te gustaría patrocinar. Este formulario es un concepto: no envía nada.';
+CAT_ES['Office / Admin']='Oficina / Administración';

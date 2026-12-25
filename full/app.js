@@ -105,7 +105,10 @@ I18N.en.eyebrow='📍 Houston, Texas — within 50 miles of downtown';I18N.es.ey
 I18N.en.strip1='🌅 Early shifts';I18N.es.strip1='🌅 Turnos de madrugada';
 I18N.en.strip2='🌙 Night shifts';I18N.es.strip2='🌙 Turnos de noche';
 I18N.en.strip3='🏠 Work from home';I18N.es.strip3='🏠 Trabajo desde casa';
-I18N.en.strip4='🎓 No experience needed';I18N.es.strip4='🎓 Sin experiencia';
+
+I18N.en.moreLanes='More lanes.';
+I18N.es.moreLanes='Más caminos.';
+document.querySelectorAll('h2').forEach(function(h){if(h.textContent.trim()==='More lanes.')h.setAttribute('data-i18n','moreLanes');});I18N.en.strip4='🎓 No experience needed';I18N.es.strip4='🎓 Sin experiencia';
 I18N.en.strip5='🤝 Second chance';I18N.es.strip5='🤝 Segunda oportunidad';
 I18N.en.strip6='💵 Paid weekly';I18N.es.strip6='💵 Pago semanal';
 

@@ -57,7 +57,7 @@ I18N.en.heroLede='Real work, right here at home — from downtown towers to Katy
 I18N.en.warmH2='Work that feels like a fresh start.';I18N.es.warmH2='Trabajo que se siente como un nuevo comienzo.';
 I18N.en.warmB2='Houston runs on people who show up. Warehouse crews at dawn, nurses through the night, drivers crossing the city, cooks feeding the lunch rush — this is work with a pulse, and it is hiring now.';I18N.es.warmB2='Houston funciona gracias a la gente que se presenta. Cuadrillas de almacén al amanecer, enfermeras toda la noche, conductores cruzando la ciudad, cocineros sirviendo la hora del almuerzo: este es un trabajo con pulso, y está contratando ahora.';
 I18N.en.pickLaneH='Pick your lane.';I18N.es.pickLaneH='Elige tu camino.';
-I18N.en.laneSubH='Fourteen in. Tap one — the jobs below change instantly, and the count is real.';I18N.es.laneSubH='Catorce categorías. Toca una y los empleos de abajo cambian al instante, y el conteo es real.';
+I18N.en.laneSubH='Fourteen ways in. Tap one — the jobs below change instantly, and the count is real.';I18N.es.laneSubH='Catorce categorías. Toca una y los empleos de abajo cambian al instante, y el conteo es real.';
 I18N.en.leaderHH='Healthcare leadership, too.';I18N.es.leaderHH='Liderazgo en salud también.';
 I18N.en.leaderLH='Houston is a healthcare city. Alongside bedside and support roles, this board carries healthcare leadership and management — including Medicare Advantage network operations and other executive-level roles. Tap a role to see its single listing.';I18N.es.leaderLH='Houston es una ciudad de salud. Además de los empleos junto a la cama del paciente y de apoyo, este tablero trae liderazgo y gerencia en salud, incluidas las operaciones de red de Medicare Advantage y otros puestos ejecutivos. Toca un puesto para ver su único anuncio.';
 
@@ -98,3 +98,8 @@ I18N.en.strip6='💵 Paid weekly';I18N.es.strip6='💵 Pago semanal';
 I18N.en.anyArea50='Anywhere within 50 miles';I18N.es.anyArea50='Cualquier lugar a menos de 50 millas';
 I18N.en.anyWork='Any kind of work';I18N.es.anyWork='Cualquier tipo de trabajo';
 document.addEventListener('DOMContentLoaded',function(){var fc=document.getElementById('fcat');if(fc){for(var i=0;i<fc.options.length;i++){var o=fc.options[i];if(o.value)o.textContent=catName(o.value);}}var sc=document.getElementById('scat');if(sc){for(var k=0;k<sc.options.length;k++){var so=sc.options[k];var tx=so.textContent.trim();if(tx==='Any kind of work')so.textContent=t('anyWork');else if(CAT_ES[tx])so.textContent=catName(tx);}}var sa=document.getElementById('sarea');if(sa&&sa.options.length&&sa.options[0].textContent.trim()==='Anywhere within 50 miles')sa.options[0].textContent=t('anyArea50');});
+
+// Round B: set the Home lanes lede explicitly (the data-i18n applier leaves this one untouched)
+document.addEventListener('DOMContentLoaded',function(){var el=document.querySelector('#lanes .lede');if(el)el.textContent=t('laneSubH');});
+
+

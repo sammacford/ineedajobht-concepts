@@ -61,6 +61,9 @@ I18N.en.laneSubH='Fourteen ways in. Tap one — the jobs below change instantly,
 I18N.en.leaderHH='Healthcare leadership, too.';I18N.es.leaderHH='Liderazgo en salud también.';
 I18N.en.leaderLH='Houston is a healthcare city. Alongside bedside and support roles, this board carries healthcare leadership and management — including Medicare Advantage network operations and other executive-level roles. Tap a role to see its single listing.';I18N.es.leaderLH='Houston es una ciudad de salud. Además de los empleos junto a la cama del paciente y de apoyo, este tablero trae liderazgo y gerencia en salud, incluidas las operaciones de red de Medicare Advantage y otros puestos ejecutivos. Toca un puesto para ver su único anuncio.';
 
+// Round B: set the Jobs page heading explicitly (it is set at load from the literal's browseH)
+document.addEventListener('DOMContentLoaded',function(){if(document.body.getAttribute('data-page')!=='jobs')return;var h=document.querySelector('main h2');if(h)h.textContent=t('browseH');});
+
 // Round B: Saved / Sign In / Employers keys (added Dec 25, 2026)
 I18N.en.savedH='Saved jobs.';I18N.es.savedH='Empleos guardados.';
 I18N.en.savedLede='The jobs you saved, in one place. Tap any job to see it and apply.';I18N.es.savedLede='Los empleos que guardaste, en un solo lugar. Toca cualquier empleo para verlo y postularte.';
@@ -80,7 +83,7 @@ document.addEventListener('DOMContentLoaded',function(){var sf=document.getEleme
 I18N.en.todayLede=function(n){return 'Pay is shown on every listing. Houston and within 50 miles of downtown only — '+n+' samples, 6 in every category.';};I18N.es.todayLede=function(n){return 'El pago aparece en cada anuncio. Solo Houston y a menos de 50 millas del centro: '+n+' empleos de muestra, 6 en cada categoría.';};
 I18N.en.noResultsH='No sample matches - clear the search or pick another lane.';I18N.es.noResultsH='No hay muestras que coincidan: borra la búsqueda o elige otra categoría.';
 I18N.en.noResultsJ='No sample matches — use Clear all filters and try again.';I18N.es.noResultsJ='No hay muestras que coincidan: usa Borrar todos los filtros e inténtalo de nuevo.';
-I18N.en.browseH='Browse all jobs';I18N.es.browseH='Explorar todos los empleos';
+I18N.en.browseH='Browse all sample jobs.';I18N.es.browseH='Explorar todos los empleos de muestra.';
 I18N.en.pickLaneJ='Or pick a lane.';I18N.es.pickLaneJ='O elige una categoría.';
 I18N.en.findLane='Find your lane ↓';I18N.es.findLane='Encuentra tu camino ↓';
 I18N.en.homeEmpH='Hiring in Houston?';I18N.es.homeEmpH='¿Contratas en Houston?';

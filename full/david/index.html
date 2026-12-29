@@ -9,8 +9,12 @@
 #log{display:flex;flex-direction:column;gap:10px;margin:16px 0;max-height:46vh;overflow:auto;padding:4px}
 .msg{max-width:86%;padding:10px 14px;border-radius:16px;font-family:system-ui,Arial,sans-serif;font-size:16px;line-height:1.45;white-space:pre-wrap}
 .msg.me{align-self:flex-end;background:#0f2a4a;color:#fff;border-bottom-right-radius:4px}
-.msg.david{align-self:flex-start;background:#fff8ec;border:1px solid #e8dcc4;border-bottom-left-radius:4px}
+.msg.david{align-self:flex-start;background:#fff8ec;border:1px solid #e8dcc4;border-bottom-left-radius:4px;position:relative;padding-right:52px;padding-bottom:16px}
 .msg .who{display:block;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:#ff5a1f;margin-bottom:3px}
+.playBtn{position:absolute;right:8px;bottom:8px;width:34px;height:34px;border-radius:50%;border:0;background:#0f2a4a;color:#fff;font-size:13px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px rgba(15,42,74,.25);transition:background .2s,box-shadow .2s}
+.playBtn:hover{background:#ff5a1f}
+.playBtn.playing{background:#ff5a1f;box-shadow:0 0 0 6px rgba(255,90,31,.22),0 0 18px rgba(255,90,31,.8);animation:playPulse 1s infinite}
+@keyframes playPulse{0%{transform:scale(1)}50%{transform:scale(1.12)}100%{transform:scale(1)}}
 .type-row{display:flex;gap:8px}
 .type-row input{flex:1;border:2px solid #0f2a4a;border-radius:999px;padding:12px 16px;font-size:16px;min-width:0}
 .type-row button{background:#0f2a4a;color:#fff;border:0;border-radius:999px;padding:12px 20px;font-weight:800;cursor:pointer}
@@ -63,7 +67,19 @@ function renderSettings(){
 function bubble(role, text){
   var d = document.createElement('div'); d.className = 'msg ' + (role==='user' ? 'me' : 'david');
   if(role!=='user'){ var w = document.createElement('span'); w.className='who'; w.textContent = settings.assistant_name; d.appendChild(w); }
-  d.appendChild(document.createTextNode(text)); log.appendChild(d); log.scrollTop = log.scrollHeight;
+  d.appendChild(document.createTextNode(text));
+  if(role!=='user'){
+    /* Friend's play button: every David response carries a round play
+       button in its lower-right corner — press to hear it, press again
+       to stop, lit orange while it speaks. */
+    var pb = document.createElement('button');
+    pb.type = 'button'; pb.className = 'playBtn'; pb.textContent = '▶';
+    pb.setAttribute('aria-label', 'Play this message out loud');
+    pb.addEventListener('click', function(){ togglePlay(text, pb); });
+    d.appendChild(pb); d._playBtn = pb;
+  }
+  log.appendChild(d); log.scrollTop = log.scrollHeight;
+  return d;
 }
 function replay(){ log.innerHTML=''; history.forEach(function(t){ bubble(t.role, t.text); }); }
 /* ---- David's spoken voice: warm male voice where the browser offers one ---- */
@@ -75,16 +91,49 @@ function pickVoice(){
 }
 if(window.speechSynthesis){ speechSynthesis.onvoiceschanged = function(){}; }
 var lastInputWasVoice = false, stopWanted = false;
-function speak(text, thenListen){
+/* ---- per-response play buttons (Friend's operation): exactly one
+   button is lit at a time — the one whose message is speaking. A new
+   speech resets every other button; speech end returns its button to
+   rest. speakSeq guards stale utterance callbacks after a cancel. ---- */
+var speakSeq = 0, activeBtn = null;
+function resetPlayBtns(){
+  var btns = log.querySelectorAll('.playBtn.playing');
+  for(var i=0;i<btns.length;i++){ btns[i].classList.remove('playing'); btns[i].textContent = '▶'; }
+  activeBtn = null;
+}
+function setBtnPlaying(btn){
+  resetPlayBtns();
+  if(btn){ btn.classList.add('playing'); btn.textContent = '❚❚'; activeBtn = btn; }
+}
+function speak(text, thenListen, btn){
   if(!window.speechSynthesis){ if(thenListen) listen(); return; }
+  var seq = ++speakSeq;
   speechSynthesis.cancel();
+  setBtnPlaying(btn || null);
   var u = new SpeechSynthesisUtterance(text);
   var v = pickVoice(); if(v) u.voice = v;
   u.rate = 0.98; u.pitch = 0.9;
   statusLine.textContent = settings.assistant_name + " is talking…";
-  u.onend = function(){ statusLine.textContent = "Tap the microphone and talk to " + settings.assistant_name; if(thenListen && !stopWanted) listen(); };
-  u.onerror = function(){ if(thenListen && !stopWanted) listen(); };
+  var done = function(){
+    if(seq !== speakSeq) return; /* a newer speech took over */
+    resetPlayBtns();
+    statusLine.textContent = "Tap the microphone and talk to " + settings.assistant_name;
+    if(thenListen && !stopWanted) listen();
+  };
+  u.onend = done;
+  u.onerror = done;
   speechSynthesis.speak(u);
+}
+function togglePlay(text, btn){
+  if(activeBtn === btn){ /* press again -> stop */
+    speakSeq++;
+    if(window.speechSynthesis) speechSynthesis.cancel();
+    resetPlayBtns();
+    statusLine.textContent = "Tap the microphone and talk to " + settings.assistant_name;
+    return;
+  }
+  stopWanted = true; /* a manual replay takes over from the re-listen loop */
+  speak(text, false, btn);
 }
 /* ---- listening: browser speech recognition (Web Speech API) ---- */
 var Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -124,11 +173,11 @@ function sendTurn(text){
   .then(function(res){
     if(res.status===200 && res.body.reply){
       if(res.body.settings){ settings = res.body.settings; renderSettings(); }
-      history.push({role:"david", text:res.body.reply}); bubble("david", res.body.reply); save();
-      speak(res.body.reply, lastInputWasVoice);
+      history.push({role:"david", text:res.body.reply}); var nb = bubble("david", res.body.reply); save();
+      speak(res.body.reply, lastInputWasVoice, nb && nb._playBtn);
     } else if(res.body && res.body.error==="not_configured"){
       var msg = "I'm right here — my voice line is having its last wire connected, so I can't answer just yet. Please check back shortly; everything you tell me here will be ready for us then.";
-      bubble("david", msg); speak(msg, false);
+      var eb = bubble("david", msg); speak(msg, false, eb && eb._playBtn);
     } else {
       bubble("david", "Something hiccuped on my end — say that once more for me?");
     }
@@ -139,6 +188,7 @@ document.getElementById('typeForm').addEventListener('submit', function(e){
   e.preventDefault(); var inp = document.getElementById('typeInput'); var t = inp.value.trim(); if(!t) return; inp.value=""; lastInputWasVoice=false; sendTurn(t);
 });
 document.getElementById('clearBtn').addEventListener('click', function(){
+  speakSeq++; if(window.speechSynthesis) speechSynthesis.cancel(); resetPlayBtns();
   history = []; save(); replay(); greet();
 });
 function greet(){

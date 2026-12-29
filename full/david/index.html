@@ -79,6 +79,7 @@
 "use strict";
 if(window.__IJHT_DAVID_RUN){return;} window.__IJHT_DAVID_RUN=true;
 var FN_URL = "https://srzrzkpuiljbpzxcpvku.supabase.co/functions/v1/david-chat";
+function ijhtAuthHeaders(){ try{ var s=(typeof IJHT!=="undefined"&&IJHT.getSession)?IJHT.getSession():null; var t=s&&(s.access_token||(s.session&&s.session.access_token)||(s.data&&s.data.session&&s.data.session.access_token)); return t?{"Authorization":"Bearer "+t}:{}; }catch(e){ return {}; } }
 var ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNyenJ6a3B1aWxqYnB6eGNwdmt1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgyMTQyMzIsImV4cCI6MjExMzc5MDIzMn0.SwfCMYLl7FT5XVzII17bL4eyTMoyLUxPCROqilXS-_g";
 /* PROTOTYPE ONLY: settings + history persist in THIS browser
    (localStorage). Production: per-account assistant_* tables with
@@ -93,7 +94,7 @@ var settings = {assistant_name:initialName, pace:3, keep_looking:true, excluded_
 try{ var s = JSON.parse(localStorage.getItem(SKEY)||"null"); if(s && s.assistant_name) settings = s; }catch(e){}
 var history = [];
 try{ history = JSON.parse(localStorage.getItem(HKEY)||"[]") || []; }catch(e){}
-var member = (typeof window.IJHT_MEMBER !== "undefined" && window.IJHT_MEMBER) ? {first_name: window.IJHT_MEMBER.first_name, cherie: window.IJHT_MEMBER.assistant_name === "David"} : (cherieDemo ? {first_name:"Cherie", cherie:true} : undefined);
+var member = (typeof window.IJHT_MEMBER !== "undefined" && window.IJHT_MEMBER) ? {first_name: window.IJHT_MEMBER.first_name} : (cherieDemo ? {first_name:"Cherie"} : undefined); /* display-only: cherie/profile are decided server-side from the session token (fix 1) */
 // The old visitor seed was saved even before the first conversation.
 // Only migrate an untouched default or a lone generated greeting.
 if(!cherieDemo && !settings.saraDefaultsApplied && settings.assistant_name==="David" &&
@@ -125,7 +126,6 @@ function renderSettings(){
   document.getElementById('setExcl').textContent = settings.excluded_companies.length ? settings.excluded_companies.join(", ") : "None";
 }
 function bubble(role, text){
-  if(log.lastChild && log.lastChild.dataset && log.lastChild.dataset.ijhtKey === role + ':' + text) return log.lastChild;
   var d = document.createElement('div'); d.dataset.ijhtKey = role + ':' + text; d.className = 'msg ' + (role==='user' ? 'me' : 'david');
   if(role!=='user'){ var w = document.createElement('span'); w.className='who'; w.textContent = settings.assistant_name; d.appendChild(w); }
   d.appendChild(document.createTextNode(text));
@@ -289,17 +289,17 @@ micBtn.addEventListener('click', function(){
 });
 /* ---- one conversation turn: text -> brain endpoint -> text + voice ---- */
 function sendTurn(text){
-  var __now = Date.now(); if(window.__ijhtLastTurn && window.__ijhtLastTurn.text === text && (__now - window.__ijhtLastTurn.t) < 3000) return; window.__ijhtLastTurn = {text:text, t:__now};
+  var __now = Date.now(); if(window.__ijhtLastTurn && window.__ijhtLastTurn.text === text && (__now - window.__ijhtLastTurn.t) < 3000) return; /* marker is set only after a successful reply (see sendTurn success path) */
   history.push({role:"user", text:text}); bubble("user", text); save();
   if(changeVoice(text))return;
   statusLine.textContent = settings.assistant_name + " is thinking…";
-  fetch(FN_URL, {method:"POST", headers:{"Content-Type":"application/json","apikey":ANON,"Authorization":"Bearer "+ANON},
+  fetch(FN_URL, {method:"POST", headers:Object.assign({"Content-Type":"application/json","apikey":ANON,"Authorization":"Bearer "+ANON}, ijhtAuthHeaders()),
     body: JSON.stringify({messages: history.slice(-20), settings: settings, member: member})})
   .then(function(r){ return r.json().then(function(j){ return {status:r.status, body:j}; }); })
   .then(function(res){
     if(res.status===200 && res.body.reply){
       if(res.body.settings){ settings = res.body.settings; settings.voice=chosen[0]; renderSettings(); }
-      history.push({role:"david", text:res.body.reply}); var nb = bubble("david", res.body.reply); save();
+      history.push({role:"david", text:res.body.reply}); var nb = window.__ijhtLastTurn={text:text,t:Date.now()}; bubble("david", res.body.reply); save();
       speak(res.body.reply, lastInputWasVoice, nb && nb._playBtn);
     } else if(res.body && res.body.error==="not_configured"){
       var msg = "I'm right here — my voice line is having its last wire connected, so I can't answer just yet. Please check back shortly; everything you tell me here will be ready for us then.";
@@ -308,7 +308,7 @@ function sendTurn(text){
       bubble("david", "Something hiccuped on my end — say that once more for me?");
     }
   })
-  .catch(function(){ bubble("david", "I couldn't reach my line just then — try me once more."); });
+  .catch(function(){ window.__ijhtLastTurn=null; bubble("david", "I couldn't reach my line just then — try me once more."); });
 }
 document.getElementById('typeForm').addEventListener('submit', function(e){
   e.preventDefault(); var inp = document.getElementById('typeInput'); var t = inp.value.trim(); if(!t) return; inp.value=""; lastInputWasVoice=false; sendTurn(t);
@@ -330,7 +330,7 @@ document.getElementById('teamBtn').addEventListener('click', function(){ if(wind
     if(!q){ statusLine.textContent = "Type or say your question first — then press Ask the Team."; return; }
   }
   statusLine.textContent = settings.assistant_name + " is sending that to the team…";
-  fetch(FN_URL, {method:"POST", headers:{"Content-Type":"application/json","apikey":ANON,"Authorization":"Bearer "+ANON},
+  fetch(FN_URL, {method:"POST", headers:Object.assign({"Content-Type":"application/json","apikey":ANON,"Authorization":"Bearer "+ANON}, ijhtAuthHeaders()),
     body: JSON.stringify({action:"team_request", question:q, messages: history.slice(-12), settings: settings, member: member})})
   .then(function(r){ return r.json().then(function(j){ return {status:r.status, body:j}; }); })
   .then(function(res){

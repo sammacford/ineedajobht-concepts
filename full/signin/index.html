@@ -55,7 +55,7 @@
     var email = document.getElementById("fpEmail").value.trim();
     if (!email) { fm.textContent = "Please add your email first."; return; }
     fm.textContent = "Sending…";
-    try { await IJHT.recover(email); } catch(e) {}
+    try { var rr = await IJHT.recover(email); if (!rr || !rr.ok) { fm.textContent = "We could not send that just now — please try again in a moment."; return; } } catch(e) { fm.textContent = "We could not send that just now — please try again in a moment."; return; }
     fm.textContent = "If that email has an account, a reset link is on its way — check your inbox.";
   });
 })();

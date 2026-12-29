@@ -29,6 +29,11 @@
   var token = hash.get("access_token") || "";
   var form = document.getElementById("resetForm");
   var msg = document.getElementById("rpMsg");
+  var hashErr = hash.get("error_description") || hash.get("error") || "";
+  var qs = new URLSearchParams(location.search);
+  if (!token && qs.get("code")) { msg.textContent = "This reset link uses a code your browser cannot use here — please ask for a fresh link from the sign-in page."; form.hidden = true; document.getElementById("expiredBox").hidden = false; return; }
+  if (!token && hashErr) { msg.textContent = "That link has expired — ask for a fresh one."; form.hidden = true; document.getElementById("expiredBox").hidden = false; return; }
+  if (hash.get("type") && hash.get("type") !== "recovery") { form.hidden = true; document.getElementById("expiredBox").hidden = false; return; }
   if (!token) { form.hidden = true; document.getElementById("expiredBox").hidden = false; return; }
   form.addEventListener("submit", async function(ev){
     ev.preventDefault();

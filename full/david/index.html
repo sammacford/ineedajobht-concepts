@@ -35,10 +35,22 @@
 .share-card p{margin:0 0 12px;font-size:15px;line-height:1.5}
 .share-card .share-done{color:#ffc93c}
 .settings-card{margin-top:16px;background:#0f2a4a;color:#fff;border-radius:18px;padding:16px 18px;font-family:system-ui,Arial,sans-serif}
+#voicePicker{margin:12px 0;border-block:1px solid #ffffff42}
+#voicePicker summary{padding:14px 0;color:#ffc93c;font-weight:800;cursor:pointer}
+#voicePicker fieldset{border:0;min-width:0;margin:14px 0;padding:0}
+#voicePicker legend{font-weight:800;color:#ffc93c}
+.voiceOption{display:flex;align-items:center;gap:6px;border-top:1px solid #ffffff38;font-size:14px;line-height:1.4}
+.voiceOption label{display:flex;align-items:center;gap:8px;flex:1;padding:12px 0;cursor:pointer}
+.voiceOption input{width:19px;height:19px;accent-color:#ffc93c;flex:none;margin:0}
+.voiceOption button{border:0;border-radius:24px;min-height:44px;padding:8px 12px;background:#fff8ec;color:#0f2a4a;font-weight:750;cursor:pointer}
+.voiceOption:has(:checked) strong{color:#ffc93c}
 .settings-card h3{margin:0 0 8px;color:#ffc93c;font-size:15px;text-transform:uppercase;letter-spacing:.06em}
 .settings-card p{margin:4px 0;font-size:15px}
 .settings-card .hint{color:#cfd8e6;font-size:13.5px}
 #clearBtn{margin-top:10px;background:none;border:1px solid #ffc93c;color:#ffc93c;border-radius:999px;padding:8px 14px;font-weight:700;cursor:pointer}
+.msg{flex:none;overflow-wrap:anywhere;box-sizing:border-box}
+#log:has(>.msg:only-child){max-height:none;overflow:visible}
+@media(max-width:600px){.talk-wrap,.talk-card,#log{min-width:0;box-sizing:border-box;max-width:100%}.msg{max-width:100%}.talk-card{padding:12px}.mic-row{position:static}}
 </style></head><body data-page='david'><div id='hdr'></div><main>
 <section class='band' style='background:#fff8ec'><p class='crumbs'><a href='../'>Home</a> / Talk to David</p><h2>Talk to David.</h2><p class='lede'>David is your own job-search assistant. He searches job by job for you, keeps up with what comes in, and talks it through with you — out loud, like a person. Press the microphone and just talk, or type below. And for a big question, there is an <strong>Ask the Team</strong> button — the whole team weighs in, and David closes with his own assessment.</p></section>
 <section class='talk-wrap'><div class='talk-card'>
@@ -50,12 +62,17 @@
 <div class='share-card'><h3>Know somebody looking?</h3><p>Pass this site to a friend who is hunting — by text, Messenger, or email. One link could be the start of their next job.</p><div class='share-friend'><button class='share-btn' type='button' aria-haspopup='true' aria-expanded='false'>Share with a friend</button><div class='share-menu' hidden><button type='button' class='share-opt' data-share-copy>Copy link</button><a class='share-opt' href='sms:?&body=Hey%20%E2%80%94%20I%20found%20a%20site%20that%20helps%20you%20look%20for%20a%20job%20here%20in%20Houston.%20It%20even%20has%20an%20assistant%20that%20searches%20for%20you.%20Thought%20of%20you%3A%20https%3A%2F%2Fineedajobht.com%2F'>Text it</a><a class='share-opt' href='mailto:?subject=A%20job%20site%20that%20might%20help&body=Hey%20%E2%80%94%20I%20found%20a%20site%20that%20helps%20you%20look%20for%20a%20job%20here%20in%20Houston.%20It%20even%20has%20an%20assistant%20that%20searches%20for%20you.%20Thought%20of%20you%3A%20https%3A%2F%2Fineedajobht.com%2F'>Email it</a><a class='share-opt' href='https://www.facebook.com/dialog/send?link=https%3A%2F%2Fineedajobht.com%2F&redirect_uri=https%3A%2F%2Fineedajobht.com%2F' target='_blank' rel='noopener'>Messenger</a></div><p class='share-done' role='status' hidden>Link copied</p></div></div>
 <div class='settings-card'><h3>Your assistant — set by your voice</h3>
 <p>Name: <strong id='setName'>David</strong></p>
+<details id="voicePicker"><summary>Voice · <span id="voiceName">Marcus</span></summary>
+<p>Every voice is warm, thoughtful and caring. Preview a voice, then select a name. You can also say “Change your voice to Grace.”</p>
+<fieldset id="voicesMen"><legend>Men</legend></fieldset>
+<fieldset id="voicesWomen"><legend>Women</legend></fieldset>
+<p id="voiceNotice" role="status"></p></details>
 <p>Messages from David: <strong id='setPace'>3 a day</strong></p>
 <p>Watching for jobs: <strong id='setKeep'>On</strong></p>
 <p>Companies taken out: <strong id='setExcl'>None</strong></p>
 <p class='hint'>Change any of it just by telling him: “Change your name to Michael.” “Send me one a day.” “Stop looking for now.” “Take that company out.” He confirms it out loud, and it sticks.</p>
 <button id='clearBtn' type='button'>Start the conversation over</button></div>
-</section></main><div id='ftr'></div><script src='../app.js?v=33'></script>
+</section></main><div id='ftr'></div><script src='../app.js?v=34'></script>
 <script>
 (function(){
 "use strict";
@@ -65,14 +82,14 @@ var ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI
    (localStorage). Production: per-account assistant_* tables with
    row-level security — each member's assistant, memory and settings
    are hers alone (DESIGN.md section 6). */
-var SKEY = "davidProto.settings.v1", HKEY = "davidProto.history.v1";
+var cherieDemo = new URLSearchParams(location.search).get("member") === "cherie";
+var SKEY = cherieDemo ? "davidProto.settings.v1" : "davidVisitor.settings.v1";
+var HKEY = cherieDemo ? "davidProto.history.v1" : "davidVisitor.history.v1";
 var settings = {assistant_name:"David", pace:3, keep_looking:true, excluded_companies:[]};
 try{ var s = JSON.parse(localStorage.getItem(SKEY)||"null"); if(s && s.assistant_name) settings = s; }catch(e){}
 var history = [];
 try{ history = JSON.parse(localStorage.getItem(HKEY)||"[]") || []; }catch(e){}
-/* Member #1 context. Production reads the signed-in member; the
-   prototype carries Cherie's first name only. */
-var member = {first_name:"Cherie"};
+var member = cherieDemo ? {first_name:"Cherie"} : undefined;
 var log = document.getElementById('log'), statusLine = document.getElementById('statusLine');
 var micBtn = document.getElementById('micBtn');
 function save(){ try{ localStorage.setItem(SKEY, JSON.stringify(settings)); localStorage.setItem(HKEY, JSON.stringify(history.slice(-30))); }catch(e){} }
@@ -100,14 +117,73 @@ function bubble(role, text){
   return d;
 }
 function replay(){ log.innerHTML=''; history.forEach(function(t){ bubble(t.role, t.text); }); }
-/* ---- David's spoken voice: warm male voice where the browser offers one ---- */
-function pickVoice(){
-  var vs = window.speechSynthesis ? speechSynthesis.getVoices() : [];
-  var en = vs.filter(function(v){ return /^en([-_]|$)/i.test(v.lang); });
-  var male = en.filter(function(v){ return /david|daniel|christopher|ryan|guy|aaron|arthur|brian|male/i.test(v.name); });
-  return male[0] || en.filter(function(v){ return /us english/i.test(v.name); })[0] || en[0] || vs[0] || null;
+var roster=[
+ ['Marcus','calm and steady',.98,.90,1,'david'],
+ ['Andre','real mellow, smooth like late-night radio',.84,.82,.88,'guy'],
+ ['James','warm and unhurried',.90,.94,.96,'james'],
+ ['Chris','quick and upbeat',1.09,1.04,1,'christopher'],
+ ['Daniel','thoughtful and measured',.93,.92,1,'daniel'],
+ ['Mike','deep and reassuring',.91,.79,.98,'mike'],
+ ['Elijah','gentle and patient',.88,.98,.91,'aaron'],
+ ['Robert','steady and fatherly',.95,.85,1,'brian'],
+ ['Jay','bright and energetic',1.08,1.09,1,'ryan'],
+ ['Nathan','soft-spoken and kind',.92,1,.87,'nathan'],
+ ['Grace','calm and reassuring',.92,1.05,.98,'samantha'],
+ ['Faith','warm and thoughtful',.94,1.02,.96,'aria'],
+ ['Joy','bright and quick',1.10,1.15,1,'jenny'],
+ ['Angela','mellow and smooth',.86,.96,.90,'ava'],
+ ['Denise','steady and motherly',.93,.99,1,'susan'],
+ ['Hope','gentle and encouraging',.91,1.10,.94,'allison'],
+ ['Renee','warm Southern ease',.89,1.03,.95,'michelle'],
+ ['Carla','clear, confident, kind',1,1.04,1,'zira'],
+ ['Monique','rich and soothing',.87,.91,.93,'serena'],
+ ['Tanya','lively and cheerful',1.06,1.13,1,'sara']
+];
+var chosen=roster.find(function(r){return r[0]===settings.voice})||roster[0];
+var voiceName=document.getElementById('voiceName');
+var previewLine="Hi, I'm here to help you find the right job. We'll take it one step at a time.";
+function pickVoice(row){
+ var list=speechSynthesis.getVoices(), en=list.filter(function(v){return /^en([-_]|$)/i.test(v.lang)});
+ var men=/\b(david|daniel|christopher|ryan|guy|aaron|arthur|brian|male|alex|fred|mark|james|tom|nathan|mike|lee|oliver|andrew|eric|george|reed|ralph|evan|albert|rishi|aaron|junior|eddy|rocko|gordon|grandpa)\b/i;
+ var women=/\b(female|samantha|aria|jenny|ava|susan|allison|michelle|zira|serena|sara|sarah|karen|victoria|siri female|moira|tessa|sandy|shelley|grandma|fiona|kate|joanna|emma|sonia|jane|amber|nancy|ana|libby|natasha|catherine)\b/i;
+ var index=roster.indexOf(row), group=index<10?men:women;
+ if(!index)return en.find(function(v){return men.test(v.name)})||en.find(function(v){return /us english/i.test(v.name)})||en[0]||list[0]||null;
+ var exact=new RegExp('\\b'+row[0]+'\\b','i'), preferred=new RegExp('\\b'+row[5]+'\\b','i');
+ var pool=en.filter(function(v){return group.test(v.name)});
+ var unknown=en.filter(function(v){return !men.test(v.name)&&!women.test(v.name)});
+ if(!pool.length)pool=unknown.length?unknown:en;
+ return en.find(function(v){return exact.test(v.name)})||pool.find(function(v){return preferred.test(v.name)})||pool[(index%10)%Math.max(1,pool.length)]||null;
 }
-if(window.speechSynthesis){ speechSynthesis.onvoiceschanged = function(){}; }
+function stopMicForPicker(){
+ stopWanted=true;
+ if(recog&&listening){recog.onresult=recog.onend=recog.onerror=null;listening=false;micBtn.classList.remove('listening');try{recog.abort()}catch(e){}}
+}
+function choose(row,resume){
+ chosen=row; settings.voice=row[0]; voiceName.textContent=row[0];
+ document.getElementById('voice-'+row[0]).checked=true;
+ var confirmation="I've changed my voice to "+row[0]+". I'm here to help.";
+ history.push({role:'david',text:confirmation});save();
+ var item=bubble('david',confirmation);
+ speak(confirmation,resume,item._playBtn);
+}
+function changeVoice(text){
+ var cmd=text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().match(/^(?:hey[ ,]+)?(?:[a-z]+[ ,]+)?(?:can you |could you |please )?(?:change|switch|set) (?:your |the )?voice to ([a-z]+)(?:,? please)?[.!?]*$/i);
+ if(!cmd)return false;
+ var row=roster.find(function(r){return r[0].toLowerCase()===cmd[1].toLowerCase()});
+ if(row)choose(row,lastInputWasVoice);
+ else {var msg="I couldn't find that name. Open Voice in settings to hear the choices.";speak(msg,false,bubble('david',msg)._playBtn)}
+ return true;
+}
+voiceName.textContent=chosen[0];
+roster.forEach(function(row,i){
+ var wrap=document.createElement('div');wrap.className='voiceOption';
+ wrap.innerHTML='<label><input type="radio" name="davidVoice" id="voice-'+row[0]+'" value="'+row[0]+'"><span><strong>'+row[0]+'</strong><br>'+row[1]+'</span></label><button type="button" aria-label="Preview '+row[0]+'">Preview</button>';
+ var input=wrap.querySelector('input');input.checked=chosen===row;
+ input.onchange=function(){if(input.checked){stopMicForPicker();choose(row,false)}};
+ wrap.querySelector('button').onclick=function(){stopMicForPicker();speak(previewLine,false,null,row)};
+ document.getElementById(i<10?'voicesMen':'voicesWomen').appendChild(wrap);
+});
+if(window.speechSynthesis)speechSynthesis.getVoices();
 var lastInputWasVoice = false, stopWanted = false;
 /* ---- per-response play buttons (Friend's operation): exactly one
    button is lit at a time — the one whose message is speaking. A new
@@ -123,14 +199,17 @@ function setBtnPlaying(btn){
   resetPlayBtns();
   if(btn){ btn.classList.add('playing'); btn.textContent = '❚❚'; activeBtn = btn; }
 }
-function speak(text, thenListen, btn){
+function speak(text, thenListen, btn, preview){
+  var notice=document.getElementById('voiceNotice');
+  notice.textContent=window.speechSynthesis?'':'Audio is unavailable here. You can still type to David.';
   if(!window.speechSynthesis){ if(thenListen) listen(); return; }
   var seq = ++speakSeq;
   speechSynthesis.cancel();
   setBtnPlaying(btn || null);
   var u = new SpeechSynthesisUtterance(text);
-  var v = pickVoice(); if(v) u.voice = v;
-  u.rate = 0.98; u.pitch = 0.9;
+  var row=preview||chosen, v=pickVoice(row);
+  if(v)u.voice=v;
+  u.lang=v?v.lang:'en-US';u.rate=row[2];u.pitch=row[3];u.volume=row[4];
   statusLine.textContent = settings.assistant_name + " is talking…";
   var done = function(){
     if(seq !== speakSeq) return; /* a newer speech took over */
@@ -139,7 +218,7 @@ function speak(text, thenListen, btn){
     if(thenListen && !stopWanted) listen();
   };
   u.onend = done;
-  u.onerror = done;
+  u.onerror = function(){if(seq===speakSeq){notice.textContent='Audio could not play. Please try again.';done();}};
   speechSynthesis.speak(u);
 }
 function togglePlay(text, btn){
@@ -184,13 +263,14 @@ micBtn.addEventListener('click', function(){
 /* ---- one conversation turn: text -> brain endpoint -> text + voice ---- */
 function sendTurn(text){
   history.push({role:"user", text:text}); bubble("user", text); save();
+  if(changeVoice(text))return;
   statusLine.textContent = settings.assistant_name + " is thinking…";
   fetch(FN_URL, {method:"POST", headers:{"Content-Type":"application/json","apikey":ANON,"Authorization":"Bearer "+ANON},
     body: JSON.stringify({messages: history.slice(-20), settings: settings, member: member})})
   .then(function(r){ return r.json().then(function(j){ return {status:r.status, body:j}; }); })
   .then(function(res){
     if(res.status===200 && res.body.reply){
-      if(res.body.settings){ settings = res.body.settings; renderSettings(); }
+      if(res.body.settings){ settings = res.body.settings; settings.voice=chosen[0]; renderSettings(); }
       history.push({role:"david", text:res.body.reply}); var nb = bubble("david", res.body.reply); save();
       speak(res.body.reply, lastInputWasVoice, nb && nb._playBtn);
     } else if(res.body && res.body.error==="not_configured"){
@@ -244,7 +324,7 @@ document.getElementById('clearBtn').addEventListener('click', function(){
 });
 function greet(){
   if(history.length){ replay(); renderSettings(); return; }
-  var g = "Hi " + member.first_name + ", I'm " + settings.assistant_name + " — your own assistant. Press the microphone and talk to me, or type below. Ask me anything at all — what I'm hunting for you, help with your resume, practice for an interview, or whatever's on your mind. For a big question, the Ask the Team button brings in my committee of three advisors, and I close with my own assessment. And if you'd like to call me something else, just say the word.";
+  var g = (member ? "Hi " + member.first_name : "Hi") + ", I'm " + settings.assistant_name + " — your own assistant. Press the microphone and talk to me, or type below. Ask me anything at all — what I'm hunting for you, help with your resume, practice for an interview, or whatever's on your mind. For a big question, the Ask the Team button brings in my committee of three advisors, and I close with my own assessment. And if you'd like to call me something else, just say the word.";
   history.push({role:"david", text:g}); bubble("david", g); save(); renderSettings();
 }
 greet();

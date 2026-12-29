@@ -248,7 +248,6 @@ I18N.en.findLane='Find your lane ↓';I18N.es.findLane='Encuentra tu camino ↓'
 I18N.en.homeEmpH='Hiring in Houston?';I18N.es.homeEmpH='¿Contratas en Houston?';
 I18N.en.homeEmpL='Post a Houston-area job and reach people who already live and work within 50 miles of downtown. Job seekers browse free — no account needed just to look.';I18N.es.homeEmpL='Publica un empleo en el área de Houston y llega a personas que ya viven y trabajan a menos de 50 millas del centro. Buscar empleo es gratis, sin cuenta, solo para mirar.';
 I18N.en.postJob='Post a job →';I18N.es.postJob='Publicar un empleo →';
-I18N.en.eyebrow='📍 Houston, Texas — within 50 miles of downtown';I18N.es.eyebrow='📍 Houston, Texas — a menos de 50 millas del centro';
 I18N.en.strip1='🌅 Early shifts';I18N.es.strip1='🌅 Turnos de madrugada';
 I18N.en.strip2='🌙 Night shifts';I18N.es.strip2='🌙 Turnos de noche';
 I18N.en.strip3='🏠 Work from home';I18N.es.strip3='🏠 Trabajo desde casa';

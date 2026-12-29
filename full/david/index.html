@@ -1,0 +1,151 @@
+<!DOCTYPE html><html lang='en-US'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Talk to David — I Need a Job Houston Texas</title><meta name='description' content='Talk to David, your own job-search assistant at I Need a Job Houston Texas.'><meta name='robots' content='noindex'><link rel='stylesheet' href='../style.css'><style>
+.talk-wrap{max-width:680px;margin:0 auto;padding:18px 14px 40px}
+.talk-card{background:#fff;border:1px solid #e8dcc4;border-radius:18px;padding:18px;box-shadow:0 8px 24px rgba(15,42,74,.08)}
+.mic-row{display:flex;flex-direction:column;align-items:center;gap:10px;padding:10px 0 4px}
+#micBtn{width:92px;height:92px;border-radius:50%;border:0;background:#ff5a1f;color:#fff;font-size:40px;cursor:pointer;box-shadow:0 10px 24px rgba(255,90,31,.4)}
+#micBtn.listening{background:#0e7c7b;animation:pulse 1.2s infinite}
+@keyframes pulse{0%{transform:scale(1)}50%{transform:scale(1.07)}100%{transform:scale(1)}}
+#statusLine{font-family:system-ui,Arial,sans-serif;font-weight:700;color:#0f2a4a;min-height:22px;text-align:center}
+#log{display:flex;flex-direction:column;gap:10px;margin:16px 0;max-height:46vh;overflow:auto;padding:4px}
+.msg{max-width:86%;padding:10px 14px;border-radius:16px;font-family:system-ui,Arial,sans-serif;font-size:16px;line-height:1.45;white-space:pre-wrap}
+.msg.me{align-self:flex-end;background:#0f2a4a;color:#fff;border-bottom-right-radius:4px}
+.msg.david{align-self:flex-start;background:#fff8ec;border:1px solid #e8dcc4;border-bottom-left-radius:4px}
+.msg .who{display:block;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:#ff5a1f;margin-bottom:3px}
+.type-row{display:flex;gap:8px}
+.type-row input{flex:1;border:2px solid #0f2a4a;border-radius:999px;padding:12px 16px;font-size:16px;min-width:0}
+.type-row button{background:#0f2a4a;color:#fff;border:0;border-radius:999px;padding:12px 20px;font-weight:800;cursor:pointer}
+.settings-card{margin-top:16px;background:#0f2a4a;color:#fff;border-radius:18px;padding:16px 18px;font-family:system-ui,Arial,sans-serif}
+.settings-card h3{margin:0 0 8px;color:#ffc93c;font-size:15px;text-transform:uppercase;letter-spacing:.06em}
+.settings-card p{margin:4px 0;font-size:15px}
+.settings-card .hint{color:#cfd8e6;font-size:13.5px}
+#clearBtn{margin-top:10px;background:none;border:1px solid #ffc93c;color:#ffc93c;border-radius:999px;padding:8px 14px;font-weight:700;cursor:pointer}
+</style></head><body data-page='david'><div id='hdr'></div><main>
+<section class='band' style='background:#fff8ec'><p class='crumbs'><a href='../'>Home</a> / Talk to David</p><h2>Talk to David.</h2><p class='lede'>David is your own job-search assistant. He searches job by job for you, keeps up with what comes in, and talks it through with you — out loud, like a person. Press the microphone and just talk, or type below. <strong>Preview:</strong> David's voice line is being connected now; this page is his front door.</p></section>
+<section class='talk-wrap'><div class='talk-card'>
+<div class='mic-row'><button id='micBtn' aria-label='Talk to David'>&#127908;</button><div id='statusLine'>Tap the microphone and talk to David</div></div>
+<div id='log' aria-live='polite'></div>
+<form class='type-row' id='typeForm'><input id='typeInput' type='text' placeholder='Or type to David here…' autocomplete='off'><button type='submit'>Send</button></form>
+</div>
+<div class='settings-card'><h3>Your assistant — set by your voice</h3>
+<p>Name: <strong id='setName'>David</strong></p>
+<p>Messages from David: <strong id='setPace'>3 a day</strong></p>
+<p>Watching for jobs: <strong id='setKeep'>On</strong></p>
+<p>Companies taken out: <strong id='setExcl'>None</strong></p>
+<p class='hint'>Change any of it just by telling him: “Change your name to Michael.” “Send me one a day.” “Stop looking for now.” “Take that company out.” He confirms it out loud, and it sticks.</p>
+<button id='clearBtn' type='button'>Start the conversation over</button></div>
+</section></main><div id='ftr'></div><script src='../app.js?v=33'></script>
+<script>
+(function(){
+"use strict";
+var FN_URL = "https://srzrzkpuiljbpzxcpvku.supabase.co/functions/v1/david-chat";
+var ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNyenJ6a3B1aWxqYnB6eGNwdmt1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgyMTQyMzIsImV4cCI6MjExMzc5MDIzMn0.SwfCMYLl7FT5XVzII17bL4eyTMoyLUxPCROqilXS-_g";
+/* PROTOTYPE ONLY: settings + history persist in THIS browser
+   (localStorage). Production: per-account assistant_* tables with
+   row-level security — each member's assistant, memory and settings
+   are hers alone (DESIGN.md section 6). */
+var SKEY = "davidProto.settings.v1", HKEY = "davidProto.history.v1";
+var settings = {assistant_name:"David", pace:3, keep_looking:true, excluded_companies:[]};
+try{ var s = JSON.parse(localStorage.getItem(SKEY)||"null"); if(s && s.assistant_name) settings = s; }catch(e){}
+var history = [];
+try{ history = JSON.parse(localStorage.getItem(HKEY)||"[]") || []; }catch(e){}
+/* Member #1 context. Production reads the signed-in member; the
+   prototype carries Cherie's first name only. */
+var member = {first_name:"Cherie"};
+var log = document.getElementById('log'), statusLine = document.getElementById('statusLine');
+var micBtn = document.getElementById('micBtn');
+function save(){ try{ localStorage.setItem(SKEY, JSON.stringify(settings)); localStorage.setItem(HKEY, JSON.stringify(history.slice(-30))); }catch(e){} }
+function renderSettings(){
+  document.getElementById('setName').textContent = settings.assistant_name;
+  document.getElementById('setPace').textContent = settings.pace===0 ? "As many as he finds" : settings.pace + (settings.pace===1?" a day":" a day");
+  document.getElementById('setKeep').textContent = settings.keep_looking ? "On" : "Off";
+  document.getElementById('setExcl').textContent = settings.excluded_companies.length ? settings.excluded_companies.join(", ") : "None";
+}
+function bubble(role, text){
+  var d = document.createElement('div'); d.className = 'msg ' + (role==='user' ? 'me' : 'david');
+  if(role!=='user'){ var w = document.createElement('span'); w.className='who'; w.textContent = settings.assistant_name; d.appendChild(w); }
+  d.appendChild(document.createTextNode(text)); log.appendChild(d); log.scrollTop = log.scrollHeight;
+}
+function replay(){ log.innerHTML=''; history.forEach(function(t){ bubble(t.role, t.text); }); }
+/* ---- David's spoken voice: warm male voice where the browser offers one ---- */
+function pickVoice(){
+  var vs = window.speechSynthesis ? speechSynthesis.getVoices() : [];
+  var en = vs.filter(function(v){ return /^en([-_]|$)/i.test(v.lang); });
+  var male = en.filter(function(v){ return /david|daniel|christopher|ryan|guy|aaron|arthur|brian|male/i.test(v.name); });
+  return male[0] || en.filter(function(v){ return /google us english/i.test(v.name); })[0] || en[0] || vs[0] || null;
+}
+if(window.speechSynthesis){ speechSynthesis.onvoiceschanged = function(){}; }
+var lastInputWasVoice = false, stopWanted = false;
+function speak(text, thenListen){
+  if(!window.speechSynthesis){ if(thenListen) listen(); return; }
+  speechSynthesis.cancel();
+  var u = new SpeechSynthesisUtterance(text);
+  var v = pickVoice(); if(v) u.voice = v;
+  u.rate = 0.98; u.pitch = 0.9;
+  statusLine.textContent = settings.assistant_name + " is talking…";
+  u.onend = function(){ statusLine.textContent = "Tap the microphone and talk to " + settings.assistant_name; if(thenListen && !stopWanted) listen(); };
+  u.onerror = function(){ if(thenListen && !stopWanted) listen(); };
+  speechSynthesis.speak(u);
+}
+/* ---- listening: browser speech recognition (Web Speech API) ---- */
+var Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+var recog = null, listening = false;
+function listen(){
+  if(!Rec){ statusLine.textContent = "This browser can't hear voice — typing works just fine."; return; }
+  if(listening) return;
+  stopWanted = false;
+  recog = new Rec(); recog.lang = "en-US"; recog.interimResults = true; recog.maxAlternatives = 1;
+  var finalText = "";
+  recog.onresult = function(ev){
+    var interim = "";
+    for(var i=ev.resultIndex;i<ev.results.length;i++){ var r = ev.results[i]; if(r.isFinal) finalText += r[0].transcript; else interim += r[0].transcript; }
+    statusLine.textContent = finalText || interim ? "You: " + (finalText || interim) : "Listening…";
+  };
+  recog.onstart = function(){ listening = true; micBtn.classList.add('listening'); statusLine.textContent = "Listening… talk to " + settings.assistant_name; };
+  recog.onend = function(){
+    listening = false; micBtn.classList.remove('listening');
+    var said = (finalText||"").trim();
+    if(said){ lastInputWasVoice = true; sendTurn(said); }
+    else statusLine.textContent = "Tap the microphone and talk to " + settings.assistant_name;
+  };
+  recog.onerror = function(ev){ listening = false; micBtn.classList.remove('listening'); if(ev.error==="not-allowed") statusLine.textContent = "The microphone is blocked — allow it in the browser, or type below."; };
+  try{ recog.start(); }catch(e){}
+}
+micBtn.addEventListener('click', function(){
+  if(listening){ stopWanted = true; try{ recog.stop(); }catch(e){} return; }
+  stopWanted = false; listen();
+});
+/* ---- one conversation turn: text -> brain endpoint -> text + voice ---- */
+function sendTurn(text){
+  history.push({role:"user", text:text}); bubble("user", text); save();
+  statusLine.textContent = settings.assistant_name + " is thinking…";
+  fetch(FN_URL, {method:"POST", headers:{"Content-Type":"application/json","apikey":ANON,"Authorization":"Bearer "+ANON},
+    body: JSON.stringify({messages: history.slice(-20), settings: settings, member: member})})
+  .then(function(r){ return r.json().then(function(j){ return {status:r.status, body:j}; }); })
+  .then(function(res){
+    if(res.status===200 && res.body.reply){
+      if(res.body.settings){ settings = res.body.settings; renderSettings(); }
+      history.push({role:"david", text:res.body.reply}); bubble("david", res.body.reply); save();
+      speak(res.body.reply, lastInputWasVoice);
+    } else if(res.body && res.body.error==="not_configured"){
+      var msg = "I'm right here — my voice line is having its last wire connected, so I can't answer just yet. Please check back shortly; everything you tell me here will be ready for us then.";
+      bubble("david", msg); speak(msg, false);
+    } else {
+      bubble("david", "Something hiccuped on my end — say that once more for me?");
+    }
+  })
+  .catch(function(){ bubble("david", "I couldn't reach my line just then — try me once more."); });
+}
+document.getElementById('typeForm').addEventListener('submit', function(e){
+  e.preventDefault(); var inp = document.getElementById('typeInput'); var t = inp.value.trim(); if(!t) return; inp.value=""; lastInputWasVoice=false; sendTurn(t);
+});
+document.getElementById('clearBtn').addEventListener('click', function(){
+  history = []; save(); replay(); greet();
+});
+function greet(){
+  if(history.length){ replay(); renderSettings(); return; }
+  var g = "Hi " + member.first_name + ", I'm " + settings.assistant_name + " — your own job-search assistant. Press the microphone and talk to me, or type below. Ask me what I'm hunting for you, tell me about your resume, or let's practice for an interview. And if you'd like to call me something else, just say the word.";
+  history.push({role:"david", text:g}); bubble("david", g); save(); renderSettings();
+}
+greet();
+})();
+</script></body></html>

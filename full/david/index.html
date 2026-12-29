@@ -41,7 +41,7 @@
 <div class='mic-row'><button id='micBtn' aria-label='Talk to David'>&#127908;</button><div id='statusLine'>Tap the microphone and talk to David</div></div>
 <div id='log' aria-live='polite'></div>
 <form class='type-row' id='typeForm'><input id='typeInput' type='text' placeholder='Or type to David here…' autocomplete='off'><button type='submit'>Send</button></form>
-<div class='team-row'><button id='teamBtn' type='button'>Ask the Team</button><p class='team-short'>Three advisors. Three independent opinions. One clear answer from David.</p><p class='team-note'>A paid extra for a big question or a hard decision: Claude, Gemini and Chad each weigh in on their own, and David closes with his own assessment — the good points, the bad points, and how it should go. The full answer comes back here as a message from David, and by email. Type or say your question first, then press the button.</p><details class='team-how'><summary>How Ask the Team works</summary><div class='team-how-body'><p>Some questions deserve more than one mind.</p><p>When you press Ask the Team, your question goes to a committee of three advisors — Claude, Gemini, and ChatGPT. Each one studies your question on his own and gives his own honest opinion. None of them sees the others' answers first.</p><p>Then David brings all three back to you. He lays out where they agree, where they differ, and why — and he closes with his own full assessment and a clear recommendation, so you are left with a decision, not just three opinions.</p><p>You are not paying for a longer answer. You are paying for three independent judgments, weighed openly, and one clear decision at the end.</p></div></details></div>
+<div class='team-row'><button id='teamBtn' type='button'>Ask the Team</button><p class='team-short'>A committee of three. Three independent opinions. One clear answer from David.</p><p class='team-note'>A paid extra on David Plus. Your question goes to David's committee of three independent advisors, and David closes with his own full assessment. The full answer arrives here and by email.</p><details class='team-how'><summary>How Ask the Team works</summary><div class='team-how-body'><p>Some questions deserve more than one mind.</p><p>When you press Ask the Team, your question goes to a committee of three independent advisors. Each one studies your question on his own and gives his own honest opinion — none of them sees the others' answers first. Where two of the three agree, that carries the question.</p><p>Then David brings the committee's views back to you. He lays out where they agree, where they differ, and why — and he closes with his own full assessment and a clear recommendation, so you are left with a decision, not just three opinions.</p><p>You are not paying for a longer answer. You are paying for three independent judgments, weighed openly, and one clear decision at the end.</p></div></details></div>
 </div>
 <div class='settings-card'><h3>Your assistant — set by your voice</h3>
 <p>Name: <strong id='setName'>David</strong></p>
@@ -100,7 +100,7 @@ function pickVoice(){
   var vs = window.speechSynthesis ? speechSynthesis.getVoices() : [];
   var en = vs.filter(function(v){ return /^en([-_]|$)/i.test(v.lang); });
   var male = en.filter(function(v){ return /david|daniel|christopher|ryan|guy|aaron|arthur|brian|male/i.test(v.name); });
-  return male[0] || en.filter(function(v){ return /google us english/i.test(v.name); })[0] || en[0] || vs[0] || null;
+  return male[0] || en.filter(function(v){ return /us english/i.test(v.name); })[0] || en[0] || vs[0] || null;
 }
 if(window.speechSynthesis){ speechSynthesis.onvoiceschanged = function(){}; }
 var lastInputWasVoice = false, stopWanted = false;
@@ -202,7 +202,7 @@ document.getElementById('typeForm').addEventListener('submit', function(e){
 });
 /* ---- Ask the Team (paid extra): the question + recent context go to
    the david-chat team_request action, which stores them for the team
-   process (Claude, Gemini, Chad). David confirms out loud at once; the
+   process (his committee of three). David confirms out loud at once; the
    full answer — three views + his closing assessment — arrives later
    as a David message and by email. If the store isn't connected yet,
    David says so honestly instead of pretending the team was asked. ---- */
@@ -239,7 +239,7 @@ document.getElementById('clearBtn').addEventListener('click', function(){
 });
 function greet(){
   if(history.length){ replay(); renderSettings(); return; }
-  var g = "Hi " + member.first_name + ", I'm " + settings.assistant_name + " — your own assistant. Press the microphone and talk to me, or type below. Ask me anything at all — what I'm hunting for you, help with your resume, practice for an interview, or whatever's on your mind. For a big question, the Ask the Team button brings in Claude, Gemini and Chad, and I close with my own assessment. And if you'd like to call me something else, just say the word.";
+  var g = "Hi " + member.first_name + ", I'm " + settings.assistant_name + " — your own assistant. Press the microphone and talk to me, or type below. Ask me anything at all — what I'm hunting for you, help with your resume, practice for an interview, or whatever's on your mind. For a big question, the Ask the Team button brings in my committee of three advisors, and I close with my own assessment. And if you'd like to call me something else, just say the word.";
   history.push({role:"david", text:g}); bubble("david", g); save(); renderSettings();
 }
 greet();

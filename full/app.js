@@ -453,7 +453,7 @@ document.addEventListener('DOMContentLoaded',mountLiveBoard);
     var r = await postJSON(SUPABASE_URL + "/functions/v1/member-signup", payload, {Authorization: "Bearer " + accessToken});
     return r.data || {ok: false};
   };
-  window.IJHT.recover = async function(email){ var r = await postJSON(SUPABASE_URL + "/auth/v1/recover", {email: email, redirect_to: "https://ineedajobht.com/full/reset/"}); return {ok: r.ok, data: r.data}; };
+  window.IJHT.recover = async function(email){ var r = await postJSON(SUPABASE_URL + "/auth/v1/recover?redirect_to=https%3A%2F%2Fineedajobht.com%2Ffull%2Freset%2F", {email: email}); return {ok: r.ok, data: r.data}; };
   window.IJHT.updatePassword = async function(accessToken, newPassword){ var resp = await fetch(SUPABASE_URL + "/auth/v1/user", {method:"PUT", headers: headers({Authorization: "Bearer " + accessToken}), body: JSON.stringify({password: newPassword})}); var data = null; try { data = await resp.json(); } catch(e){} return {ok: resp.ok, data: data}; };
   window.IJHT.getSession = function(){ try { return JSON.parse(localStorage.getItem("ijhtSession") || "null"); } catch(e){ return null; } };
 })();

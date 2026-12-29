@@ -22,6 +22,14 @@
 #teamBtn{background:#ffc93c;color:#0f2a4a;border:0;border-radius:999px;padding:13px 30px;font-weight:900;font-size:16.5px;cursor:pointer;box-shadow:0 6px 16px rgba(255,201,60,.45);font-family:system-ui,Arial,sans-serif}
 #teamBtn:hover{background:#ff5a1f;color:#fff}
 .team-note{font-family:system-ui,Arial,sans-serif;font-size:13px;color:#5a6a7f;margin:9px auto 0;max-width:520px;line-height:1.45}
+.team-short{font-family:system-ui,Arial,sans-serif;font-weight:800;color:#0f2a4a;font-size:15.5px;margin:11px auto 0;max-width:520px;line-height:1.4}
+.team-how{margin:12px auto 0;max-width:520px}
+.team-how summary{cursor:pointer;font-family:system-ui,Arial,sans-serif;font-weight:800;color:#ff5a1f;font-size:14.5px;text-align:center;list-style:none}
+.team-how summary::-webkit-details-marker{display:none}
+.team-how summary:hover{text-decoration:underline}
+.team-how-body{margin-top:10px;background:#fff8ec;border:1px solid #e8dcc4;border-radius:14px;padding:14px 16px;text-align:left;font-family:system-ui,Arial,sans-serif;font-size:14.5px;color:#33475e;line-height:1.55}
+.team-how-body p{margin:0 0 10px}
+.team-how-body p:last-child{margin-bottom:0}
 .settings-card{margin-top:16px;background:#0f2a4a;color:#fff;border-radius:18px;padding:16px 18px;font-family:system-ui,Arial,sans-serif}
 .settings-card h3{margin:0 0 8px;color:#ffc93c;font-size:15px;text-transform:uppercase;letter-spacing:.06em}
 .settings-card p{margin:4px 0;font-size:15px}
@@ -33,7 +41,7 @@
 <div class='mic-row'><button id='micBtn' aria-label='Talk to David'>&#127908;</button><div id='statusLine'>Tap the microphone and talk to David</div></div>
 <div id='log' aria-live='polite'></div>
 <form class='type-row' id='typeForm'><input id='typeInput' type='text' placeholder='Or type to David here…' autocomplete='off'><button type='submit'>Send</button></form>
-<div class='team-row'><button id='teamBtn' type='button'>Ask the Team</button><p class='team-note'>A paid extra for a big question or a hard decision: Claude, Gemini and Chad each weigh in on their own, and David closes with his own assessment — the good points, the bad points, and how it should go. The full answer comes back here as a message from David, and by email. Type or say your question first, then press the button.</p></div>
+<div class='team-row'><button id='teamBtn' type='button'>Ask the Team</button><p class='team-short'>Three advisors. Three independent opinions. One clear answer from David.</p><p class='team-note'>A paid extra for a big question or a hard decision: Claude, Gemini and Chad each weigh in on their own, and David closes with his own assessment — the good points, the bad points, and how it should go. The full answer comes back here as a message from David, and by email. Type or say your question first, then press the button.</p><details class='team-how'><summary>How Ask the Team works</summary><div class='team-how-body'><p>Some questions deserve more than one mind.</p><p>When you press Ask the Team, your question goes to a committee of three advisors — Claude, Gemini, and ChatGPT. Each one studies your question on his own and gives his own honest opinion. None of them sees the others' answers first.</p><p>Then David brings all three back to you. He lays out where they agree, where they differ, and why — and he closes with his own full assessment and a clear recommendation, so you are left with a decision, not just three opinions.</p><p>You are not paying for a longer answer. You are paying for three independent judgments, weighed openly, and one clear decision at the end.</p></div></details></div>
 </div>
 <div class='settings-card'><h3>Your assistant — set by your voice</h3>
 <p>Name: <strong id='setName'>David</strong></p>

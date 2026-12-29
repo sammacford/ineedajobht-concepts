@@ -409,6 +409,7 @@ function initLiveFilters(){
  if(q.has('area'))area.value=q.get('area');
  if(q.has('dist'))dist.value=q.get('dist');
  if(q.has('q')&&!input.value)input.value=q.get('q');
+if(q.has('shift'))el('shift').value=q.get('shift');
  function run(){
   var rows=filterJobs(input.value,category||(cat&&cat.value),area.value,dist.value?+dist.value:null,+el('pay').value,el('shift').value);
   showJobs(sortJobs(rows,el('sort').value),'jobList');

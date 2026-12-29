@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en-US"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tell Sara what you are looking for | I Need a Job Houston Texas</title>
+<link rel="stylesheet" href="../style.css">
+<style>.qstep{display:none}.qstep.on{display:block}.chiprow{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.chiprow label{margin:0;font-weight:700;border:2px solid #dbe6ec;border-radius:999px;padding:8px 12px;cursor:pointer}.chiprow input{width:auto}</style>
+</head><body data-page="questionnaire">
+<main class="band" style="max-width:640px;margin:auto">
+<p class="crumbs"><a href="../">Home</a> &rsaquo; Tell Sara what you are looking for</p>
+<div id="qWrap"><h1 style="font-size:32px;line-height:1.1;margin:0 0 8px">Hi, I am Sara.</h1>
+<p class="lede" style="font-size:17px">I am your personal job agent. Answer a few questions, one at a time, and I will go looking for you. Skip any question you like — you can always tell me later.</p>
+<p id="qProgress" style="font-weight:800;color:#0e7c7b"></p>
+<form class="card" id="qForm" novalidate>
+<div id="qSteps"></div>
+<div id="qReadback" style="display:none"></div>
+<div style="display:flex;gap:10px;margin-top:16px">
+<button class="cta ghost" type="button" id="qBack" style="flex:1;cursor:pointer">Back</button>
+<button class="cta" type="button" id="qNext" style="flex:1;border:0;cursor:pointer">Next</button>
+</div>
+<p><button type="button" id="qSkip" style="background:none;border:0;color:#0e7c7b;font-weight:800;cursor:pointer;padding:8px 0">Skip this question</button></p>
+<p id="qMsg" role="status" style="min-height:1.2em"></p>
+</form></div>
+</main>
+<script src="../app.js?v=36"></script>
+<script>
+(function(){
+function ls(k,v){ try{ if(v===undefined) return JSON.parse(localStorage.getItem(k)||"null"); localStorage.setItem(k, JSON.stringify(v)); }catch(e){ return null; } }
+function listVal(s){ return (s||"").split(/[\n,]+/).map(function(x){return x.trim();}).filter(Boolean); }
+function listJoin(a){ return (a||[]).join(", "); }
+var signup = ls("ijhtSignup") || {};
+var invite = signup.invite || localStorage.getItem("ijhtInvite") || new URLSearchParams(location.search).get("invite") || null;
+var email = (signup.email || "").toLowerCase();
+var isCherie = (invite === "cherie-david" && email === "fordcher44@gmail.com");
+var PREFILL = isCherie ? {
+  titles: ["Senior Manager — Provider Network Operations","Director — Network Management","Director — Network Adequacy","Director — Provider Contracting & Negotiation","Director — Delegation Oversight","Director — Medicare Advantage Operations"],
+  employers: ["HCSC (Blue Cross and Blue Shield of Texas)","Cigna","Molina Healthcare","Aon","Aetna","OGA","USPS","CGG Veritas","Achilles HR"],
+  skills: ["Network Adequacy","CMS Regulatory Compliance","Provider Contracting & Negotiation","Delegation Oversight","Value-Based Contracting","Corrective Action Plans","Audit Readiness","HSD tables","HPMS","GeoAccess/Quest Analytics","NCQA","CAQH","LEIE","DSNP","STAR+Plus","Medicare Advantage Network Development","Significant Termination Management"],
+  education: "BS Health Care Administration, Texas Southern University (1992–1996); Harvard Leadership Courses, Fall 2024",
+  certs: [],
+  target_companies: ["UnitedHealthcare / Optum","Molina Healthcare","Centene Corporation","CVS Health / Aetna","Elevance Health","Humana","Devoted Health","Oscar Health","The Cigna Group","Community Health Choice","SCAN Health Plan","Blue Cross and Blue Shield of North Carolina","Blue Shield of California","Alignment Healthcare","Apex Health Solutions","Kaiser Permanente","PacificSource Health Plans","Florida Blue (GuideWell)","Highmark Inc.","Independence Blue Cross","Baylor Scott & White Health Plan","Texas Children's Health Plan","Memorial Hermann Health Plan / MHMD","Sendero Health Plans","Zing Health","Essence Healthcare","Claritev","Zelis","agilon health","Evolent Health"],
+  negative_list: [],
+  home_center: "Houston, Texas",
+  radius_miles: 50,
+  level: "Senior Manager"
+} : {};
+var saved = ls("ijhtQuestionnaire") || {};
+var A = Object.assign({titles:[],employers:[],skills:[],education:"",certs:[],target_companies:[],negative_list:[],home_center:"",radius_miles:"",pay_floor:"",level:"",work_style:"",open_to_temp:null,readiness_cards:[]}, PREFILL, saved);
+var Q = [
+ {k:"titles", q:"What job titles should I look for?", h:"List the titles you want — I will look for those first.", type:"list", ph:"e.g. Senior Manager, Network Operations"},
+ {k:"employers", q:"Who have you worked for — and who would you love to work for?", h:"Your past employers help me understand you. The ones you dream about help me aim.", type:"list", ph:"e.g. HCSC, Cigna, Molina Healthcare"},
+ {k:"skills", q:"What are you really good at? Tell me in your own words.", h:"Skills, strengths, the things people come to you for.", type:"list", ph:"e.g. Network Adequacy, Provider Contracting, CMS Compliance"},
+ {k:"education", q:"What is your education — and any certifications you hold?", h:"Degrees, schools, and certificates. I will keep them with your profile.", type:"edu"},
+ {k:"target_companies", q:"Which companies should I watch most closely for you?", h:"Name the ones you want most. I will check them first, every day.", type:"list", ph:"e.g. UnitedHealthcare, Molina Healthcare, Centene"},
+ {k:"negative_list", q:"Are there any companies you would rather I skip?", h:"This one is entirely your choice. Leave it blank and I will skip no one.", type:"list", ph:"Leave blank for none"},
+ {k:"home_center", q:"Where is home — and how far will you travel for the right job?", h:"Your home area, and the distance you are happy to travel.", type:"home"},
+ {k:"pay_floor", q:"What is the least pay you would accept?", h:"Just between us — I will never show this to an employer, and I will never repeat it anywhere.", type:"pay"},
+ {k:"level", q:"What level are you looking for?", h:"And would you take a strong Manager role if everything else was right?", type:"level"},
+ {k:"work_style", q:"How do you like to work — remote, hybrid, or onsite?", h:"Pick the mix that suits your life.", type:"style"},
+ {k:"open_to_temp", q:"Would you be open to contract or temp work?", h:"Sometimes a contract opens the door to the permanent role.", type:"temp"},
+ {k:"readiness_cards", q:"Which cards or certs do you hold already?", h:"Tick any that apply — it helps me match you to jobs that need them right away.", type:"cards"}
+];
+var step = 0, readback = false;
+var stepsEl = document.getElementById("qSteps"), prog = document.getElementById("qProgress"),
+    msg = document.getElementById("qMsg"), nextBtn = document.getElementById("qNext"),
+    backBtn = document.getElementById("qBack"), skipBtn = document.getElementById("qSkip"),
+    rbEl = document.getElementById("qReadback");
+function fieldHTML(q){
+  var v = A[q.k];
+  if (q.type==="list") return '<textarea id="qField" rows="4" placeholder="'+q.ph+'">'+listJoin(v)+'</textarea>';
+  if (q.type==="edu") return '<label for="qEdu">Education</label><textarea id="qEdu" rows="3">'+ (A.education||"") +'</textarea><label for="qCerts">Certifications</label><textarea id="qCerts" rows="2" placeholder="e.g. OSHA, forklift">'+listJoin(A.certs)+'</textarea>';
+  if (q.type==="home") return '<label for="qHome">Home area</label><input id="qHome" type="text" value="'+(A.home_center||"")+'" placeholder="e.g. Houston, Texas"><label for="qRadius">How far will you travel? (miles)</label><input id="qRadius" type="number" min="0" value="'+(A.radius_miles===""?"":A.radius_miles)+'" placeholder="e.g. 50">';
+  if (q.type==="pay") return '<label for="qPay">Pay floor (per year, $)</label><input id="qPay" type="number" min="0" value="'+(A.pay_floor===""?"":A.pay_floor)+'" placeholder="e.g. 90000"><p style="font-size:14px;color:#5b6b7a">Leave blank if you would rather not say yet.</p>';
+  if (q.type==="level") return '<select id="qField"><option value="">Choose…</option>'+["Manager","Senior Manager","Director","Vice President","Individual Contributor"].map(function(x){return '<option'+(A.level===x?" selected":"")+'>'+x+'</option>';}).join("")+'</select><label style="font-weight:700"><input type="checkbox" id="qMgrFloor" style="width:auto"> I would take a strong Manager role if everything else was right</label>';
+  if (q.type==="style") return '<select id="qField"><option value="">Choose…</option>'+["Remote","Hybrid","Onsite","Remote or Hybrid","Hybrid or Onsite","Any"].map(function(x){return '<option'+(A.work_style===x?" selected":"")+'>'+x+'</option>';}).join("")+'</select>';
+  if (q.type==="temp") return '<select id="qField"><option value="">Choose…</option><option value="yes"'+(A.open_to_temp===true?" selected":"")+'>Yes, open to contract or temp</option><option value="no"'+(A.open_to_temp===false?" selected":"")+'>No, permanent roles only</option></select>';
+  if (q.type==="cards") { var opts=["TWIC","Forklift","Food Handler","OSHA","Healthcare license","I-9 documents ready"]; return '<div class="chiprow">'+opts.map(function(o){return '<label><input type="checkbox" value="'+o+'"'+((A.readiness_cards||[]).indexOf(o)>-1?" checked":"")+'> '+o+'</label>';}).join("")+'</div>'; }
+  return "";
+}
+function render(){
+  if (readback) { stepsEl.style.display="none"; rbEl.style.display="block"; prog.textContent="One last check"; nextBtn.textContent="Yes — that is right, start matching"; skipBtn.style.display="none"; backBtn.textContent="Back to questions";
+    var rows = [["Job titles",listJoin(A.titles)],["Employers",listJoin(A.employers)],["Skills",listJoin(A.skills)],["Education",A.education],["Certifications",listJoin(A.certs)],["Target companies",listJoin(A.target_companies)],["Companies to skip",listJoin(A.negative_list)||"None — skip no one"],["Home area",A.home_center],["Travel distance",A.radius_miles? A.radius_miles+" miles":""],["Pay floor",A.pay_floor? "$"+A.pay_floor:"Not shared yet"],["Level",A.level],["Work style",A.work_style],["Open to contract/temp",A.open_to_temp===true?"Yes":A.open_to_temp===false?"No":""],["Cards & certs held",listJoin(A.readiness_cards)]];
+    rbEl.innerHTML = "<h2 style='font-size:24px'>Here is what I heard — did I get it right?</h2><p>Tap any line to change it.</p>" + rows.map(function(r,i){return '<p><strong>'+r[0]+':</strong> '+(r[1]||"—")+' <button type="button" data-edit="'+i+'" style="background:none;border:0;color:#0e7c7b;font-weight:800;cursor:pointer">Edit</button></p>';}).join("");
+    rbEl.querySelectorAll("[data-edit]").forEach(function(b){ b.addEventListener("click", function(){ readback=false; skipBtn.style.display=""; step = [0,1,2,3,4,5,6,6,7,8,9,10,11][parseInt(b.getAttribute("data-edit"),10)] || 0; stepsEl.style.display=""; rbEl.style.display="none"; render(); }); });
+    return; }
+  var q = Q[step]; prog.textContent = "Question " + (step+1) + " of 12";
+  nextBtn.textContent = step===11 ? "See what I heard" : "Next";
+  stepsEl.innerHTML = '<div class="qstep on"><h2 style="font-size:24px">'+q.q+'</h2><p>'+q.h+'</p>'+fieldHTML(q)+'</div>';
+}
+function collect(){
+  var q = Q[step];
+  if (q.type==="list") A[q.k] = listVal(document.getElementById("qField").value);
+  else if (q.type==="edu") { A.education = document.getElementById("qEdu").value.trim(); A.certs = listVal(document.getElementById("qCerts").value); }
+  else if (q.type==="home") { A.home_center = document.getElementById("qHome").value.trim(); var r=document.getElementById("qRadius").value; A.radius_miles = r===""?"":parseInt(r,10); }
+  else if (q.type==="pay") { var p=document.getElementById("qPay").value; A.pay_floor = p===""?"":parseInt(p,10); }
+  else if (q.type==="level") { A.level = document.getElementById("qField").value; var mf=document.getElementById("qMgrFloor"); if(mf&&mf.checked && !/manager/i.test(A.level||"")) A.level = (A.level? A.level+" (open to a strong Manager role)":"Open to a strong Manager role"); }
+  else if (q.type==="style") A.work_style = document.getElementById("qField").value;
+  else if (q.type==="temp") { var t=document.getElementById("qField").value; A.open_to_temp = t==="yes"?true:t==="no"?false:null; }
+  else if (q.type==="cards") A.readiness_cards = Array.prototype.slice.call(document.querySelectorAll(".chiprow input:checked")).map(function(c){return c.value;});
+  ls("ijhtQuestionnaire", A);
+}
+nextBtn.addEventListener("click", async function(){
+  if (readback) { await confirmAll(); return; }
+  collect();
+  if (step < 11) { step++; render(); } else { readback = true; render(); }
+});
+backBtn.addEventListener("click", function(){ if (readback) { readback=false; skipBtn.style.display=""; stepsEl.style.display=""; rbEl.style.display="none"; step=11; render(); return; } if (step>0){ collect(); step--; render(); } else { location.href="../signup/"; } });
+skipBtn.addEventListener("click", function(){ if (step<11){ step++; render(); } else { readback=true; render(); } });
+async function confirmAll(){
+  msg.textContent = "Thank you — I have it. Starting your matches now…";
+  var session = ls("ijhtSession");
+  if (!session || !session.access_token) { msg.textContent = "Please sign in so I can save this for you — your answers are saved and waiting."; setTimeout(function(){ location.href="../signin/"; }, 1200); return; }
+  var payload = { first_name: (signup.first_name||""), invite: invite || null,
+    questionnaire: { titles:A.titles, employers:A.employers, skills:A.skills, education:A.education, certs:A.certs, target_companies:A.target_companies, negative_list:A.negative_list, home_center:A.home_center, radius_miles:(A.radius_miles===""?null:A.radius_miles), pay_floor:(A.pay_floor===""?null:A.pay_floor), level:A.level, work_style:A.work_style, open_to_temp:!!A.open_to_temp, readiness_cards:A.readiness_cards } };
+  try {
+    var res = await IJHT.memberSignup(session.access_token, payload);
+    if (res && res.ok) {
+      var m = res.member || res || {};
+      var member = { email: email || m.email || "", first_name: payload.first_name, assistant_name: m.assistant_name || (isCherie?"David":"Sara"), assistant_voice: m.assistant_voice || (isCherie?"Marcus":"Grace"), plan: m.plan || "job_agent", comped: !!m.comped || isCherie };
+      ls("ijhtMember", member);
+      try { localStorage.removeItem("ijhtQuestionnaire"); } catch(e){}
+      location.href = "../david/";
+    } else { msg.textContent = "Thank you — I have your answers saved. We could not start matching just yet, so please try again in a moment."; }
+  } catch(e) { msg.textContent = "Thank you — I have your answers saved. We could not start matching just yet, so please try again in a moment."; }
+}
+render();
+})();
+</script>
+</body></html>

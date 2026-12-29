@@ -427,3 +427,35 @@ function initLiveFilters(){
  document.dispatchEvent(new Event('listingsFiltersReady'));run();
 }
 document.addEventListener('DOMContentLoaded',mountLiveBoard);
+
+/* IJHT_AUTH_WIRED_v1 — Step 4: signup/signin + member-signup (append-only) */
+(function(){
+  var SUPABASE_URL = "https://srzrzkpuiljbpzxcpvku.supabase.co";
+  var KEY = (typeof JOBS_ANON_KEY !== "undefined") ? JOBS_ANON_KEY : "";
+  function headers(extra){
+    var h = {"apikey": KEY, "Content-Type": "application/json"};
+    if (extra) for (var k in extra) h[k] = extra[k];
+    return h;
+  }
+  async function postJSON(url, body, extra){
+    var r = await fetch(url, {method:"POST", headers: headers(extra), body: JSON.stringify(body)});
+    var data = null; try { data = await r.json(); } catch(e){}
+    return {ok: r.ok, status: r.status, data: data};
+  }
+  window.IJHT = window.IJHT || {};
+  window.IJHT.signUp = async function(email, password, firstName){
+    var r = await postJSON(SUPABASE_URL + "/auth/v1/signup", {email: email, password: password, data: {first_name: firstName}});
+    var session = (r.data && (r.data.session || (r.data.access_token ? r.data : null))) || null;
+    return {ok: r.ok, session: session, data: r.data};
+  };
+  window.IJHT.signIn = async function(email, password){
+    var r = await postJSON(SUPABASE_URL + "/auth/v1/token?grant_type=password", {email: email, password: password});
+    var session = r.data || null;
+    return {ok: r.ok, session: (session && session.access_token) ? session : null, data: r.data};
+  };
+  window.IJHT.memberSignup = async function(accessToken, payload){
+    var r = await postJSON(SUPABASE_URL + "/functions/v1/member-signup", payload, {Authorization: "Bearer " + accessToken});
+    return r.data || {ok: false};
+  };
+  window.IJHT.getSession = function(){ try { return JSON.parse(localStorage.getItem("ijhtSession") || "null"); } catch(e){ return null; } };
+})();

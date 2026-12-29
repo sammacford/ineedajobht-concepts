@@ -1,1 +1,54 @@
-<!DOCTYPE html><html lang='en-US'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><meta http-equiv='refresh' content='0; url=../signin/'><title>Sign in — I Need a Job Houston Texas</title><link rel='stylesheet' href='../style.css'></head><body data-page='signin'><main><section class='band' style='background:#ff8c5a'><h2>Sign in has moved.</h2><p class='lede'>The Sign in page now lives at <a href='../signin/'>/full/signin/</a>. You are being sent there now.</p><p><a class='cta' href='../signin/'>Go to Sign in →</a></p></section></main><script src='../app.js?v=35'></script></body></html>
+<!doctype html>
+<html lang="en-US"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Create your free account | I Need a Job Houston Texas</title>
+<link rel="stylesheet" href="../style.css">
+</head><body data-page="signup">
+<main class="band" style="max-width:640px;margin:auto">
+<p class="crumbs"><a href="../">Home</a> &rsaquo; Create your free account</p>
+<h1 style="font-size:32px;line-height:1.1;margin:0 0 8px">Create your free account</h1>
+<p class="lede" style="font-size:17px;max-width:600px">Meet Sara, your personal job agent. Tell her what you are looking for, and she will go looking for you — every day, in Houston.</p>
+<p><strong>First month free. Then $6.99 a month for your Job Agent. No credit card required to start.</strong></p>
+<p>Browsing is free forever. <a href="../pricing/">See pricing</a>, including Job Agent Plus at $14.99 a month.</p>
+<form class="card" id="accountSignupForm" novalidate>
+<label for="suFirst">First name</label>
+<input id="suFirst" name="first_name" type="text" autocomplete="given-name" required>
+<label for="suEmail">Email</label>
+<input id="suEmail" name="email" type="email" autocomplete="email" required>
+<label for="suPass">Choose a password</label>
+<input id="suPass" name="password" type="password" autocomplete="new-password" minlength="8" required>
+<p style="font-size:14px;color:#5b6b7a">Use at least 8 characters. We will only email you about your job search.</p>
+<button class="cta" type="submit" style="border:0;width:100%;cursor:pointer">Create my free account</button>
+<p id="suMsg" role="status" style="min-height:1.2em"></p>
+</form>
+<p>Already have an account? <a href="../signin/">Sign in</a></p>
+</main>
+<script src="../app.js?v=36"></script>
+<script>
+(function(){
+  var invite = new URLSearchParams(location.search).get("invite") || "";
+  if (invite) { try { localStorage.setItem("ijhtInvite", invite); } catch(e){} }
+  var form = document.getElementById("accountSignupForm");
+  var msg = document.getElementById("suMsg");
+  function warm(t){ msg.textContent = t; }
+  form.addEventListener("submit", async function(ev){
+    ev.preventDefault();
+    var first = document.getElementById("suFirst").value.trim();
+    var email = document.getElementById("suEmail").value.trim();
+    var pass = document.getElementById("suPass").value;
+    if (!first || !email || pass.length < 8) { warm("Please add your first name, your email, and a password of at least 8 characters."); return; }
+    warm("Creating your account…");
+    try {
+      var r = await IJHT.signUp(email, pass, first);
+      if (!r.ok) { warm("We could not create that account just yet. Please check your email and password and try again."); return; }
+      try {
+        localStorage.setItem("ijhtSignup", JSON.stringify({email: email, first_name: first, invite: invite || null}));
+        if (r.session && r.session.access_token) localStorage.setItem("ijhtSession", JSON.stringify(r.session));
+      } catch(e){}
+      if (r.session && r.session.access_token) { location.href = "../questionnaire/"; }
+      else { warm("Check your email to confirm, then come back and sign in — your answers will be waiting for you."); setTimeout(function(){ location.href = "../signin/"; }, 1800); }
+    } catch(e) { warm("Something went wrong on our side. Please try again in a moment."); }
+  });
+})();
+</script>
+</body></html>

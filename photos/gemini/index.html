@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>I Need a Job Houston Texas - Houston Is Hiring</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#16233a;background:#fff;line-height:1.5}
+img{display:block;max-width:100%}
+.wrap{max-width:1180px;margin:0 auto;padding:0 clamp(18px,4vw,40px)}
+.site-header{position:absolute;top:0;left:0;right:0;z-index:30;display:flex;justify-content:space-between;align-items:center;padding:14px clamp(16px,3vw,36px)}
+.brand{color:#fff;text-decoration:none;font-weight:900;font-size:1.25rem;text-shadow:0 1px 12px rgba(0,0,0,.5)}
+.brand small{display:block;font-size:.68rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;opacity:.9}
+.site-nav{display:flex;gap:clamp(10px,2vw,26px);align-items:center}
+.site-nav a{color:#fff;text-decoration:none;font-weight:700;font-size:.95rem;text-shadow:0 1px 10px rgba(0,0,0,.5)}
+.btn{display:inline-block;background:#f59e0b;color:#1a1206;text-decoration:none;font-weight:800;padding:12px 22px;border-radius:999px;font-size:1rem}
+.btn.ghost{background:rgba(255,255,255,.14);color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.85)}
+.hero{position:relative;min-height:92vh;display:flex;align-items:center;background:#0f2a4a url('../../assets/houston-skyline-poster.jpg') center/cover no-repeat;overflow:hidden}
+.hero-poster,.hero-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hero-video{z-index:1}
+.hero::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,20,38,.55),rgba(6,20,38,.35) 45%,rgba(6,20,38,.72));z-index:2}
+.hero-inner{position:relative;z-index:3;width:100%;max-width:1180px;margin:0 auto;padding:120px clamp(18px,4vw,40px) 80px;color:#fff}
+.hero h1{font-size:clamp(2.4rem,6vw,4.4rem);line-height:1.02;font-weight:900;max-width:14ch;text-shadow:0 2px 18px rgba(0,0,0,.45)}
+.hero-count{margin-top:18px;font-weight:800;font-size:1.15rem}
+.hero-sub{margin-top:10px;font-size:1.15rem;max-width:56ch;opacity:.95}
+.search-form{display:flex;gap:10px;margin-top:28px;max-width:680px}
+.search-form input{flex:1;padding:16px 18px;border-radius:999px;border:0;font-size:1.05rem;min-width:0}
+.search-form button{padding:16px 26px;border-radius:999px;border:0;background:#f59e0b;font-weight:800;font-size:1.05rem;cursor:pointer}
+.hero-actions{display:flex;gap:12px;margin-top:18px;flex-wrap:wrap}
+.band{padding:clamp(72px,9vw,120px) 0}
+.band h2{font-size:clamp(1.9rem,4vw,2.9rem);line-height:1.08;font-weight:900}
+.band .lede{margin-top:12px;font-size:1.15rem;max-width:52ch}
+.band-sand{background:#fff6e3}
+.band-teal{background:#0e7c7b;color:#fff}
+.band-teal .lede{color:#dff3f2}
+.band-navy{background:#0f2a4a;color:#fff}
+.band-navy .lede{color:#cfe0f2}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:26px;margin-top:48px}
+.card{background:#fff;border-radius:22px;overflow:hidden;box-shadow:0 12px 32px rgba(15,42,74,.12);text-decoration:none;color:inherit}
+.card img{width:100%;aspect-ratio:4/3;object-fit:cover}
+.card-body{padding:20px 22px 24px}
+.card-body h3{font-size:1.35rem}
+.card-body p{margin-top:6px;color:#52627a}
+.card-body span{display:inline-block;margin-top:12px;font-weight:800;color:#0b6e6d}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:clamp(30px,5vw,72px);align-items:center}
+.split img{width:100%;aspect-ratio:4/3.4;object-fit:cover;border-radius:26px;box-shadow:0 18px 44px rgba(0,0,0,.25)}
+.split .btn{margin-top:26px}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:26px;margin-top:48px}
+.trio figure{position:relative;border-radius:22px;overflow:hidden}
+.trio img{width:100%;aspect-ratio:4/3;object-fit:cover}
+.trio figcaption{position:absolute;left:0;right:0;bottom:0;padding:44px 20px 18px;background:linear-gradient(180deg,transparent,rgba(5,20,38,.82));color:#fff;font-weight:800;font-size:1.15rem}
+.trio a{position:absolute;inset:0}
+.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:26px;margin-top:48px}
+.plan{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.22);border-radius:22px;padding:30px 28px}
+.plan h3{font-size:1.4rem}
+.plan .price{font-size:2.4rem;font-weight:900;margin:10px 0 4px}
+.plan p{color:#cfe0f2}
+.plan .btn{margin-top:22px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:26px;margin-top:48px}
+.step{border-top:6px solid #f59e0b;padding-top:18px}
+.step b{font-size:1.3rem}
+.step p{margin-top:8px;color:#52627a;font-size:1.08rem}
+.site-footer{background:#0a1f36;color:#b9c9dc;padding:56px 0 40px}
+.site-footer a{color:#fff}
+.site-footer .fine{margin-top:22px;font-size:.9rem;opacity:.75}
+@media(max-width:760px){.split,.trio,.plans,.steps{grid-template-columns:1fr}.site-nav a:not(.btn){display:none}.search-form{flex-direction:column}.search-form button{width:100%}}
+</style>
+</head>
+<body>
+<header class="site-header">
+<a class="brand" href="https://ineedajobht.com/full/">I Need a Job HT<small>Houston, Texas</small></a>
+<nav class="site-nav" aria-label="Main">
+<a href="https://ineedajobht.com/full/jobs/">Jobs</a>
+<a href="https://ineedajobht.com/full/david/">Talk to Sara</a>
+<a href="https://ineedajobht.com/full/pricing/">Pricing</a>
+<a href="https://ineedajobht.com/full/signin/">Sign in</a>
+<a class="btn" href="https://ineedajobht.com/full/signup/">Get started</a>
+</nav>
+</header>
+<section class="hero">
+<img class="hero-poster" src="../../assets/houston-skyline-poster.jpg" alt="Houston skyline">
+<video class="hero-video" autoplay muted loop playsinline preload="auto" poster="../../assets/houston-skyline-poster.jpg"><source src="../../assets/houston-skyline.mp4" type="video/mp4"></video>
+<div class="hero-inner">
+<h1>Houston is hiring. Your next job is already here.</h1>
+<p class="hero-count" id="heroCountLive">Live job listings across Houston.</p>
+<p class="hero-sub">Real work, right here at home — from downtown towers to Katy, Cypress, Sugar Land and the Ship Channel. No account needed to look.</p>
+<form class="search-form" action="https://ineedajobht.com/full/jobs/" method="get" role="search">
+<input type="search" name="q" placeholder="Job title, company or industry" aria-label="Search jobs">
+<button type="submit">Search</button>
+</form>
+<div class="hero-actions">
+<a class="btn" href="https://ineedajobht.com/full/jobs/">Browse jobs</a>
+<a class="btn ghost" href="https://ineedajobht.com/full/david/">Talk to Sara — free</a>
+</div>
+</div>
+</section>
+<section class="band band-white"><div class="wrap">
+<h2>Pick your lane.</h2>
+<p class="lede">Real work, done by real Houstonians. Tap a photo to see those jobs.</p>
+<div class="cards">
+<a class="card" href="https://ineedajobht.com/full/jobs/?q=warehouse"><img src="https://images.unsplash.com/photo-1553413077-190dd305871c?auto=format&amp;fit=crop&amp;w=1200&amp;q=80" alt="Warehouse worker among shelves" loading="lazy"><div class="card-body"><h3>Warehouse</h3><p>Pick, pack, ship — and get paid weekly.</p><span>See warehouse jobs</span></div></a>
+<a class="card" href="https://ineedajobht.com/full/jobs/?q=healthcare"><img src="https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&amp;fit=crop&amp;w=1200&amp;q=80" alt="Healthcare worker with a tablet" loading="lazy"><div class="card-body"><h3>Healthcare</h3><p>Clinics, hospitals and home care across the city.</p><span>See healthcare jobs</span></div></a>
+<a class="card" href="https://ineedajobht.com/full/jobs/?q=food%20service"><img src="https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&amp;fit=crop&amp;w=1200&amp;q=80" alt="Restaurant team serving food" loading="lazy"><div class="card-body"><h3>Food service</h3><p>Kitchens, counters and catering — tips welcome.</p><span>See food service jobs</span></div></a>
+<a class="card" href="https://ineedajobht.com/full/jobs/?q=driver"><img src="https://images.unsplash.com/photo-1519003722824-194d4455a60c?auto=format&amp;fit=crop&amp;w=1200&amp;q=80" alt="Truck driver on the highway" loading="lazy"><div class="card-body"><h3>Driving</h3><p>CDL, delivery and local routes — home in Houston.</p><span>See driving jobs</span></div></a>
+<a class="card" href="https://ineedajobht.com/full/jobs/?q=office"><img src="https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&amp;fit=crop&amp;w=1200&amp;q=80" alt="Office team at work" loading="lazy"><div class="card-body"><h3>Office</h3><p>Admin, customer service and front-desk roles.</p><span>See office jobs</span></div></a>
+<a class="card" href="https://ineedajobht.com/full/jobs/?q=retail"><img src="https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&amp;fit=crop&amp;w=1200&amp;q=80" alt="Retail store associate" loading="lazy"><div class="card-body"><h3>Retail</h3><p>Stores, shops and showrooms all over town.</p><span>See retail jobs</span></div></a>
+<a class="card" href="https://ineedajobht.com/full/jobs/?q=construction"><img src="https://images.pexels.com/photos/3870675/pexels-photo-3870675.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=1080" alt="Two construction workers smiling on site" loading="lazy"><div class="card-body"><h3>Construction</h3><p>Build the city. Skilled trades and general labor.</p><span>See construction jobs</span></div></a>
+</div>
+</div></section>
+<section class="band band-teal"><div class="wrap"><div class="split">
+<img src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&amp;fit=crop&amp;w=1200&amp;q=80" alt="Sara — a friendly job agent ready to help" loading="lazy">
+<div><h2>Meet Sara.</h2><p class="lede">Tell her what you can do. She finds the Houston jobs that fit — and keeps your information private.</p><a class="btn" href="https://ineedajobht.com/full/david/">Talk to Sara — free</a></div>
+</div></div></section>
+<section class="band band-sand"><div class="wrap">
+<h2>Today in Houston.</h2>
+<p class="lede">Hiring right now, from Katy to the Ship Channel.</p>
+<div class="trio">
+<figure><img src="https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&amp;fit=crop&amp;w=1200&amp;q=80" alt="Warehouse team moving boxes" loading="lazy"><figcaption>Warehouse — Katy</figcaption><a href="https://ineedajobht.com/full/jobs/?q=warehouse" aria-label="Warehouse jobs in Katy"></a></figure>
+<figure><img src="https://images.unsplash.com/photo-1466978913421-dad2ebd01d17?auto=format&amp;fit=crop&amp;w=1200&amp;q=80" alt="Food service team plating dishes" loading="lazy"><figcaption>Food service — Galleria</figcaption><a href="https://ineedajobht.com/full/jobs/?q=food%20service" aria-label="Food service jobs in the Galleria"></a></figure>
+<figure><img src="https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&amp;fit=crop&amp;w=1200&amp;q=80" alt="Driver with a delivery truck" loading="lazy"><figcaption>Driving — Ship Channel</figcaption><a href="https://ineedajobht.com/full/jobs/?q=driver" aria-label="Driving jobs near the Ship Channel"></a></figure>
+</div>
+</div></section>
+<section class="band band-navy"><div class="wrap">
+<h2>Free to look. Cheap to get help.</h2>
+<p class="lede">No card to start. Cancel anytime.</p>
+<div class="plans">
+<div class="plan"><h3>Free</h3><div class="price">$0</div><p>Browse and save jobs.</p><a class="btn" href="https://ineedajobht.com/full/signup/">Start free</a></div>
+<div class="plan"><h3>Job Agent</h3><div class="price">$6.99/mo</div><p>First month free. Sara finds jobs for you.</p><a class="btn" href="https://ineedajobht.com/full/pricing/">Start free</a></div>
+<div class="plan"><h3>Job Agent Plus</h3><div class="price">$14.99/mo</div><p>Everything in Job Agent, plus more.</p><a class="btn" href="https://ineedajobht.com/full/pricing/">See Plus</a></div>
+</div>
+</div></section>
+<section class="band band-white"><div class="wrap">
+<h2>How it works.</h2>
+<div class="steps">
+<div class="step"><b>1. Search</b><p>Type a job, a company or an industry.</p></div>
+<div class="step"><b>2. Ask Sara</b><p>She narrows it to jobs that fit you.</p></div>
+<div class="step"><b>3. Apply</b><p>Apply through the original listing.</p></div>
+</div>
+</div></section>
+<footer class="site-footer"><div class="wrap">
+<p><a href="https://ineedajobht.com/full/jobs/">Browse jobs</a> | <a href="https://ineedajobht.com/full/david/">Talk to Sara</a> | <a href="https://ineedajobht.com/full/pricing/">Pricing</a> | <a href="https://ineedajobht.com/full/signin/">Sign in</a></p>
+<p class="fine">I Need a Job Houston Texas — Houston is hiring. Concept redesign by Gemini (photos/gemini). Hero video and headline unchanged from the live site. <a href="https://ineedajobht.com/full/">See the live site</a></p>
+</div></footer>
+</body>
+</html>

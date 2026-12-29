@@ -125,8 +125,8 @@ function renderSettings(){
   document.getElementById('setKeep').textContent = settings.keep_looking ? "On" : "Off";
   document.getElementById('setExcl').textContent = settings.excluded_companies.length ? settings.excluded_companies.join(", ") : "None";
 }
-function bubble(role, text){
-  var d = document.createElement('div'); d.dataset.ijhtKey = role + ':' + text; d.className = 'msg ' + (role==='user' ? 'me' : 'david');
+function bubble(role, text, key){ var k = key || (role + ':' + text); var kids = log.children; for (var i=0;i<kids.length;i++){ if(kids[i].dataset && kids[i].dataset.ijhtKey === k) return kids[i]; }
+  var d = document.createElement('div'); d.dataset.ijhtKey = k; d.className = 'msg ' + (role==='user' ? 'me' : 'david');
   if(role!=='user'){ var w = document.createElement('span'); w.className='who'; w.textContent = settings.assistant_name; d.appendChild(w); }
   d.appendChild(document.createTextNode(text));
   if(role!=='user'){
@@ -142,7 +142,7 @@ function bubble(role, text){
   log.appendChild(d); log.scrollTop = log.scrollHeight;
   return d;
 }
-function replay(){ log.innerHTML=''; history.forEach(function(t){ bubble(t.role, t.text); }); }
+function replay(){ log.innerHTML=''; history.forEach(function(t, i){ bubble(t.role, t.text, t.role + ':' + i); }); }
 var roster=[
  ['Marcus','calm and steady',.98,.90,1,'david'],
  ['Andre','real mellow, smooth like late-night radio',.84,.82,.88,'guy'],
@@ -290,7 +290,8 @@ micBtn.addEventListener('click', function(){
 /* ---- one conversation turn: text -> brain endpoint -> text + voice ---- */
 function sendTurn(text){
   var __now = Date.now(); if(window.__ijhtLastTurn && window.__ijhtLastTurn.text === text && (__now - window.__ijhtLastTurn.t) < 3000) return; /* marker is set only after a successful reply (see sendTurn success path) */
-  history.push({role:"user", text:text}); bubble("user", text); save();
+  var turnId = "t" + ((window.__ijhtTurnSeq = (window.__ijhtTurnSeq||0)+1)) + "-" + Date.now();
+  history.push({role:"user", text:text}); bubble("user", text, "user:" + turnId); save();
   if(changeVoice(text))return;
   statusLine.textContent = settings.assistant_name + " is thinking…";
   fetch(FN_URL, {method:"POST", headers:Object.assign({"Content-Type":"application/json","apikey":ANON,"Authorization":"Bearer "+ANON}, ijhtAuthHeaders()),
@@ -299,16 +300,16 @@ function sendTurn(text){
   .then(function(res){
     if(res.status===200 && res.body.reply){
       if(res.body.settings){ settings = res.body.settings; settings.voice=chosen[0]; renderSettings(); }
-      history.push({role:"david", text:res.body.reply}); var nb = window.__ijhtLastTurn={text:text,t:Date.now()}; bubble("david", res.body.reply); save();
+      history.push({role:"david", text:res.body.reply}); window.__ijhtLastTurn={text:text,t:Date.now()}; var nb = bubble("david", res.body.reply, "david:" + turnId); save();
       speak(res.body.reply, lastInputWasVoice, nb && nb._playBtn);
     } else if(res.body && res.body.error==="not_configured"){
       var msg = "I'm right here — my voice line is having its last wire connected, so I can't answer just yet. Please check back shortly; everything you tell me here will be ready for us then.";
-      var eb = bubble("david", msg); speak(msg, false, eb && eb._playBtn);
+      var eb = bubble("david", msg, "david:" + turnId); speak(msg, false, eb && eb._playBtn);
     } else {
-      bubble("david", "Something hiccuped on my end — say that once more for me?");
+      bubble("david", "Something hiccuped on my end — say that once more for me?", "david:" + turnId);
     }
   })
-  .catch(function(){ window.__ijhtLastTurn=null; bubble("david", "I couldn't reach my line just then — try me once more."); });
+  .catch(function(){ window.__ijhtLastTurn=null; bubble("david", "I couldn't reach my line just then — try me once more.", "david:" + turnId); });
 }
 document.getElementById('typeForm').addEventListener('submit', function(e){
   e.preventDefault(); var inp = document.getElementById('typeInput'); var t = inp.value.trim(); if(!t) return; inp.value=""; lastInputWasVoice=false; sendTurn(t);

@@ -18,17 +18,22 @@
 .type-row{display:flex;gap:8px}
 .type-row input{flex:1;border:2px solid #0f2a4a;border-radius:999px;padding:12px 16px;font-size:16px;min-width:0}
 .type-row button{background:#0f2a4a;color:#fff;border:0;border-radius:999px;padding:12px 20px;font-weight:800;cursor:pointer}
+.team-row{margin-top:16px;border-top:1px dashed #e8dcc4;padding-top:16px;text-align:center}
+#teamBtn{background:#ffc93c;color:#0f2a4a;border:0;border-radius:999px;padding:13px 30px;font-weight:900;font-size:16.5px;cursor:pointer;box-shadow:0 6px 16px rgba(255,201,60,.45);font-family:system-ui,Arial,sans-serif}
+#teamBtn:hover{background:#ff5a1f;color:#fff}
+.team-note{font-family:system-ui,Arial,sans-serif;font-size:13px;color:#5a6a7f;margin:9px auto 0;max-width:520px;line-height:1.45}
 .settings-card{margin-top:16px;background:#0f2a4a;color:#fff;border-radius:18px;padding:16px 18px;font-family:system-ui,Arial,sans-serif}
 .settings-card h3{margin:0 0 8px;color:#ffc93c;font-size:15px;text-transform:uppercase;letter-spacing:.06em}
 .settings-card p{margin:4px 0;font-size:15px}
 .settings-card .hint{color:#cfd8e6;font-size:13.5px}
 #clearBtn{margin-top:10px;background:none;border:1px solid #ffc93c;color:#ffc93c;border-radius:999px;padding:8px 14px;font-weight:700;cursor:pointer}
 </style></head><body data-page='david'><div id='hdr'></div><main>
-<section class='band' style='background:#fff8ec'><p class='crumbs'><a href='../'>Home</a> / Talk to David</p><h2>Talk to David.</h2><p class='lede'>David is your own job-search assistant. He searches job by job for you, keeps up with what comes in, and talks it through with you — out loud, like a person. Press the microphone and just talk, or type below. <strong>Preview:</strong> David's voice line is being connected now; this page is his front door.</p></section>
+<section class='band' style='background:#fff8ec'><p class='crumbs'><a href='../'>Home</a> / Talk to David</p><h2>Talk to David.</h2><p class='lede'>David is your own job-search assistant. He searches job by job for you, keeps up with what comes in, and talks it through with you — out loud, like a person. Press the microphone and just talk, or type below. And for a big question, there is an <strong>Ask the Team</strong> button — the whole team weighs in, and David closes with his own assessment.</p></section>
 <section class='talk-wrap'><div class='talk-card'>
 <div class='mic-row'><button id='micBtn' aria-label='Talk to David'>&#127908;</button><div id='statusLine'>Tap the microphone and talk to David</div></div>
 <div id='log' aria-live='polite'></div>
 <form class='type-row' id='typeForm'><input id='typeInput' type='text' placeholder='Or type to David here…' autocomplete='off'><button type='submit'>Send</button></form>
+<div class='team-row'><button id='teamBtn' type='button'>Ask the Team</button><p class='team-note'>A paid extra for a big question or a hard decision: Claude, Gemini and Chad each weigh in on their own, and David closes with his own assessment — the good points, the bad points, and how it should go. The full answer comes back here as a message from David, and by email. Type or say your question first, then press the button.</p></div>
 </div>
 <div class='settings-card'><h3>Your assistant — set by your voice</h3>
 <p>Name: <strong id='setName'>David</strong></p>
@@ -187,13 +192,46 @@ function sendTurn(text){
 document.getElementById('typeForm').addEventListener('submit', function(e){
   e.preventDefault(); var inp = document.getElementById('typeInput'); var t = inp.value.trim(); if(!t) return; inp.value=""; lastInputWasVoice=false; sendTurn(t);
 });
+/* ---- Ask the Team (paid extra): the question + recent context go to
+   the david-chat team_request action, which stores them for the team
+   process (Claude, Gemini, Chad). David confirms out loud at once; the
+   full answer — three views + his closing assessment — arrives later
+   as a David message and by email. If the store isn't connected yet,
+   David says so honestly instead of pretending the team was asked. ---- */
+document.getElementById('teamBtn').addEventListener('click', function(){
+  var inp = document.getElementById('typeInput');
+  var q = (inp.value || "").trim();
+  if(q){
+    inp.value = ""; lastInputWasVoice = false;
+    history.push({role:"user", text:q}); bubble("user", q); save();
+  } else {
+    for(var i = history.length - 1; i >= 0; i--){ if(history[i].role === "user"){ q = history[i].text; break; } }
+    if(!q){ statusLine.textContent = "Type or say your question first — then press Ask the Team."; return; }
+  }
+  statusLine.textContent = settings.assistant_name + " is sending that to the team…";
+  fetch(FN_URL, {method:"POST", headers:{"Content-Type":"application/json","apikey":ANON,"Authorization":"Bearer "+ANON},
+    body: JSON.stringify({action:"team_request", question:q, messages: history.slice(-12), settings: settings, member: member})})
+  .then(function(r){ return r.json().then(function(j){ return {status:r.status, body:j}; }); })
+  .then(function(res){
+    if(res.status === 200 && res.body.stored && res.body.reply){
+      history.push({role:"david", text:res.body.reply}); var nb = bubble("david", res.body.reply); save();
+      speak(res.body.reply, false, nb && nb._playBtn);
+    } else if(res.body && res.body.error === "team_store_unavailable"){
+      var msg = "I want to send that to the team for you — but the team line isn't connected yet; it's being wired up now. Keep that question warm for me: the moment it's live, it's the first one I send.";
+      history.push({role:"david", text:msg}); var eb = bubble("david", msg); save(); speak(msg, false, eb && eb._playBtn);
+    } else {
+      bubble("david", "The team send hiccuped on my end — press Ask the Team once more for me?");
+    }
+  })
+  .catch(function(){ bubble("david", "I couldn't reach my line just then — try Ask the Team once more."); });
+});
 document.getElementById('clearBtn').addEventListener('click', function(){
   speakSeq++; if(window.speechSynthesis) speechSynthesis.cancel(); resetPlayBtns();
   history = []; save(); replay(); greet();
 });
 function greet(){
   if(history.length){ replay(); renderSettings(); return; }
-  var g = "Hi " + member.first_name + ", I'm " + settings.assistant_name + " — your own job-search assistant. Press the microphone and talk to me, or type below. Ask me what I'm hunting for you, tell me about your resume, or let's practice for an interview. And if you'd like to call me something else, just say the word.";
+  var g = "Hi " + member.first_name + ", I'm " + settings.assistant_name + " — your own assistant. Press the microphone and talk to me, or type below. Ask me anything at all — what I'm hunting for you, help with your resume, practice for an interview, or whatever's on your mind. For a big question, the Ask the Team button brings in Claude, Gemini and Chad, and I close with my own assessment. And if you'd like to call me something else, just say the word.";
   history.push({role:"david", text:g}); bubble("david", g); save(); renderSettings();
 }
 greet();

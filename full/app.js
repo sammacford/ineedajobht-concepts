@@ -188,7 +188,7 @@ payOpts=function(){return '<option value="">'+t('payAny')+'</option><option valu
 shiftOpts=function(){return '<option value="">'+t('shiftAny')+'</option><option value="Day">'+t('day')+'</option><option value="Night">'+t('night')+'</option><option value="Evening">'+t('evening')+'</option><option value="Weekend">'+t('weekend')+'</option><option value="Flexible">'+t('flexible')+'</option>';};
 sortOpts=function(){return '<option value="newest">'+t('sortNew')+'</option><option value="pay">'+t('sortPay')+'</option><option value="close">'+t('sortClose')+'</option>';};
 filterSelects=function(){return '<select id="pay" aria-label="Minimum pay">'+payOpts()+'</select><span style="font-size:13px;color:#5a6470">'+t('payNote')+'</span><select id="shift" aria-label="Shift">'+shiftOpts()+'</select><select id="sort" aria-label="Sort order">'+sortOpts()+'</select> <label style="font-size:14px;white-space:nowrap"><input type="checkbox" id="nocar"> '+t('nocar')+'</label>';};
-filterJobs=function(q,cat,area,maxMi,payMin,shift){q=(q||'').toLowerCase();var noCar=false;var nc=document.getElementById('nocar');if(nc)noCar=nc.checked;return JOBS.filter(function(j){var okQ=!q||(j.t+' '+j.co+' '+j.c+' '+(j.mi>0?j.a:j.loc)+' '+j.tags+' '+j.d).toLowerCase().indexOf(q)>=0;var okC=!cat||j.c===cat;var okA=!area||(j.mi>0&&j.a===area)||j.loc===area;var okM=maxMi===null||maxMi===undefined||(j.mi>0&&j.mi<=maxMi);var okP=!payMin||payLow(j)>=payMin;var okS=!shift||j.sh===shift.toLowerCase();var okN=!noCar||(j.mi>0&&COMMUTE[j.a]&&COMMUTE[j.a].t===1)||j.c==='Work From Home';return okQ&&okC&&okA&&okM&&okP&&okS&&okN})};
+filterJobs=function(q,cat,area,maxMi,payMin,shift){function norm(s){return String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').replace(/\s+/g,' ').trim();}function canonLoc(s){return norm(String(s||'').split(',')[0]);}var toks=norm(q).split(' ').filter(Boolean);var noCar=false;var nc=document.getElementById('nocar');if(nc)noCar=nc.checked;var areaC=canonLoc(area);function primary(j){var hay=norm(j.t+' '+j.co+' '+j.c+' '+canonLoc(j.loc||j.a));return toks.every(function(t){return hay.indexOf(t)>=0;});}function fallback(j){var hay=norm(j.d||'');return toks.length>0&&toks.every(function(t){return hay.indexOf(t)>=0;});}return JOBS.filter(function(j){var okQ=!toks.length||primary(j)||fallback(j);var okC=!cat||j.c===cat;var okA=!area||canonLoc(j.loc||j.a)===areaC;var okM=maxMi===null||maxMi===undefined||(j.mi>0&&j.mi<=maxMi);var okP=!payMin||payLow(j)>=payMin;var okS=!shift||j.sh===shift.toLowerCase();var okN=!noCar||(j.mi>0&&COMMUTE[j.a]&&COMMUTE[j.a].t===1)||j.c==='Work From Home';return okQ&&okC&&okA&&okM&&okP&&okS&&okN})};
 counts=function(n){var c=document.getElementById('count');if(c){
  var shown=Number(document.getElementById('jobList').dataset.shown||0);
  c.textContent=LANG==='es'?n+' de '+JOBS.length+' empleos · '+shown+' visibles':n+' of '+JOBS.length+' listings matched · '+shown+' shown';
@@ -328,7 +328,7 @@ function mountLiveBoard(){
    el('jobTitle').textContent=j?j.t:(es?'Empleo no disponible':'Job unavailable');
    if(j){
     document.title=j.t+' — I Need a Job Houston Texas';
-    panel.innerHTML=realDetail(j);
+    panel.innerHTML='<p class="posted">'+postedLabel(j)+'</p>'+realDetail(j);
     showJobs(jobs.filter(x=>x!==j).slice(0,3),'relatedList');
    }
    el('relatedList').previousElementSibling.hidden=!j||jobs.length<2;
@@ -405,7 +405,7 @@ function initLiveFilters(){
  bar.querySelectorAll('select,input').forEach(x=>{x.style.maxWidth='100%';x.style.minWidth='0'});
  var area=el(prefix+'area'),dist=el(prefix+'dist'),input=el(prefix+'q'),cat=el('fcat');
  area.add(new Option(t('allAreas'),''));
- Array.from(new Set(JOBS.map(j=>j.loc).filter(Boolean))).sort().forEach(a=>area.add(new Option(a,a)));
+ Array.from(new Set(JOBS.map(function(j){return String(j.loc||'').split(',')[0].trim();}).filter(Boolean))).sort().forEach(function(a){area.add(new Option(a,a));});
  if(cat){
   cat.add(new Option(t('allCat'),''));
   Array.from(new Set(JOBS.map(j=>j.c))).sort().forEach(c=>cat.add(new Option(catName(c),c)));
@@ -457,5 +457,7 @@ document.addEventListener('DOMContentLoaded',mountLiveBoard);
     var r = await postJSON(SUPABASE_URL + "/functions/v1/member-signup", payload, {Authorization: "Bearer " + accessToken});
     return r.data || {ok: false};
   };
+  window.IJHT.recover = async function(email){ var r = await postJSON(SUPABASE_URL + "/auth/v1/recover", {email: email}); return {ok: r.ok, data: r.data}; };
+  window.IJHT.updatePassword = async function(accessToken, newPassword){ var resp = await fetch(SUPABASE_URL + "/auth/v1/user", {method:"PUT", headers: headers({Authorization: "Bearer " + accessToken}), body: JSON.stringify({password: newPassword})}); var data = null; try { data = await resp.json(); } catch(e){} return {ok: resp.ok, data: data}; };
   window.IJHT.getSession = function(){ try { return JSON.parse(localStorage.getItem("ijhtSession") || "null"); } catch(e){ return null; } };
 })();

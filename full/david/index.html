@@ -77,6 +77,7 @@
 <script>
 (function(){
 "use strict";
+if(window.__IJHT_DAVID_RUN){return;} window.__IJHT_DAVID_RUN=true;
 var FN_URL = "https://srzrzkpuiljbpzxcpvku.supabase.co/functions/v1/david-chat";
 var ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNyenJ6a3B1aWxqYnB6eGNwdmt1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgyMTQyMzIsImV4cCI6MjExMzc5MDIzMn0.SwfCMYLl7FT5XVzII17bL4eyTMoyLUxPCROqilXS-_g";
 /* PROTOTYPE ONLY: settings + history persist in THIS browser
@@ -92,7 +93,7 @@ var settings = {assistant_name:initialName, pace:3, keep_looking:true, excluded_
 try{ var s = JSON.parse(localStorage.getItem(SKEY)||"null"); if(s && s.assistant_name) settings = s; }catch(e){}
 var history = [];
 try{ history = JSON.parse(localStorage.getItem(HKEY)||"[]") || []; }catch(e){}
-var member = cherieDemo ? {first_name:"Cherie"} : undefined;
+var member = (typeof window.IJHT_MEMBER !== "undefined" && window.IJHT_MEMBER) ? {first_name: window.IJHT_MEMBER.first_name, cherie: window.IJHT_MEMBER.assistant_name === "David"} : (cherieDemo ? {first_name:"Cherie", cherie:true} : undefined);
 // The old visitor seed was saved even before the first conversation.
 // Only migrate an untouched default or a lone generated greeting.
 if(!cherieDemo && !settings.saraDefaultsApplied && settings.assistant_name==="David" &&
@@ -124,7 +125,8 @@ function renderSettings(){
   document.getElementById('setExcl').textContent = settings.excluded_companies.length ? settings.excluded_companies.join(", ") : "None";
 }
 function bubble(role, text){
-  var d = document.createElement('div'); d.className = 'msg ' + (role==='user' ? 'me' : 'david');
+  if(log.lastChild && log.lastChild.dataset && log.lastChild.dataset.ijhtKey === role + ':' + text) return log.lastChild;
+  var d = document.createElement('div'); d.dataset.ijhtKey = role + ':' + text; d.className = 'msg ' + (role==='user' ? 'me' : 'david');
   if(role!=='user'){ var w = document.createElement('span'); w.className='who'; w.textContent = settings.assistant_name; d.appendChild(w); }
   d.appendChild(document.createTextNode(text));
   if(role!=='user'){
@@ -287,6 +289,7 @@ micBtn.addEventListener('click', function(){
 });
 /* ---- one conversation turn: text -> brain endpoint -> text + voice ---- */
 function sendTurn(text){
+  var __now = Date.now(); if(window.__ijhtLastTurn && window.__ijhtLastTurn.text === text && (__now - window.__ijhtLastTurn.t) < 3000) return; window.__ijhtLastTurn = {text:text, t:__now};
   history.push({role:"user", text:text}); bubble("user", text); save();
   if(changeVoice(text))return;
   statusLine.textContent = settings.assistant_name + " is thinking…";
@@ -316,7 +319,7 @@ document.getElementById('typeForm').addEventListener('submit', function(e){
    full answer — three views + his closing assessment — arrives later
    as a David message and by email. If the store isn't connected yet,
    David says so honestly instead of pretending the team was asked. ---- */
-document.getElementById('teamBtn').addEventListener('click', function(){
+document.getElementById('teamBtn').addEventListener('click', function(){ if(window.__ijhtTeamBusy) return; window.__ijhtTeamBusy = true;
   var inp = document.getElementById('typeInput');
   var q = (inp.value || "").trim();
   if(q){
@@ -341,7 +344,8 @@ document.getElementById('teamBtn').addEventListener('click', function(){
       bubble("david", "The team send hiccuped on my end — press Ask the Team once more for me?");
     }
   })
-  .catch(function(){ bubble("david", "I couldn't reach my line just then — try Ask the Team once more."); });
+  .catch(function(){ bubble("david", "I couldn't reach my line just then — try Ask the Team once more."); })
+  .finally(function(){ window.__ijhtTeamBusy=false; });
 });
 document.getElementById('clearBtn').addEventListener('click', function(){
   speakSeq++; if(window.speechSynthesis) speechSynthesis.cancel(); resetPlayBtns();

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en-US"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Choose a new password | I Need a Job Houston Texas</title>
+<link rel="stylesheet" href="../style.css">
+</head><body data-page="reset">
+<main class="band" style="max-width:640px;margin:auto">
+<p class="crumbs"><a href="../">Home</a> &rsaquo; <a href="../signin/">Sign in</a> &rsaquo; Choose a new password</p>
+<h1 style="font-size:32px;line-height:1.1;margin:0 0 8px">Choose a new password</h1>
+<p class="lede" style="font-size:17px;max-width:600px">Pick a new password for your account.</p>
+<div id="expiredBox" hidden>
+<p>That link has expired — ask for a fresh one.</p>
+<p><a href="../signin/">Back to sign in</a></p>
+</div>
+<form class="card" id="resetForm" novalidate>
+<label for="rp1">New password</label>
+<input id="rp1" type="password" autocomplete="new-password" minlength="8" required>
+<label for="rp2">Type it again</label>
+<input id="rp2" type="password" autocomplete="new-password" minlength="8" required>
+<p style="font-size:14px;color:#5b6b7a">Use at least 8 characters.</p>
+<button class="cta" type="submit" style="border:0;width:100%;cursor:pointer">Save my new password</button>
+<p id="rpMsg" role="status" style="min-height:1.2em"></p>
+</form>
+</main>
+<script src="../app.js?v=36"></script>
+<script>
+(function(){
+  var hash = new URLSearchParams(location.hash.slice(1));
+  var token = hash.get("access_token") || "";
+  var form = document.getElementById("resetForm");
+  var msg = document.getElementById("rpMsg");
+  if (!token) { form.hidden = true; document.getElementById("expiredBox").hidden = false; return; }
+  form.addEventListener("submit", async function(ev){
+    ev.preventDefault();
+    var p1 = document.getElementById("rp1").value, p2 = document.getElementById("rp2").value;
+    if (p1.length < 8) { msg.textContent = "Please choose a password of at least 8 characters."; return; }
+    if (p1 !== p2) { msg.textContent = "Those two passwords do not match yet — please type them again."; return; }
+    msg.textContent = "Saving your new password…";
+    try {
+      var r = await IJHT.updatePassword(token, p1);
+      if (!r.ok) { msg.textContent = "That link has expired — ask for a fresh one."; return; }
+      location.href = "../signin/?reset=ok";
+    } catch(e) { msg.textContent = "Something went wrong on our side. Please try again in a moment."; }
+  });
+})();
+</script>
+</body></html>

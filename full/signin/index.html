@@ -16,14 +16,22 @@
 <button class="cta" type="submit" style="border:0;width:100%;cursor:pointer">Sign in</button>
 <p id="siMsg" role="status" style="min-height:1.2em"></p>
 </form>
+<p><button type="button" id="forgotLink" style="background:none;border:0;color:#0e7c7b;font-weight:800;cursor:pointer;padding:8px 0">Forgot password?</button></p>
+<form class="card" id="forgotForm" hidden novalidate>
+<label for="fpEmail">Email</label>
+<input id="fpEmail" name="email" type="email" autocomplete="email" required>
+<button class="cta" type="submit" style="border:0;width:100%;cursor:pointer">Email me a reset link</button>
+<p id="fpMsg" role="status" style="min-height:1.2em"></p>
+</form>
 <p>New here? <a href="../signup/">Create your free account</a> — first month free, then $6.99 a month for your Job Agent. No credit card required to start.</p>
 <p style="font-size:14px;color:#5b6b7a">Want job alerts by email instead? Ask Sara on the Talk page and she will set them up for you.</p>
 </main>
 <script src="../app.js?v=36"></script>
 <script>
 (function(){
-  var form = document.getElementById("accountSigninForm");
   var msg = document.getElementById("siMsg");
+  if (new URLSearchParams(location.search).get("reset") === "ok") { msg.textContent = "Your password is updated — sign in with your new password."; }
+  var form = document.getElementById("accountSigninForm");
   form.addEventListener("submit", async function(ev){
     ev.preventDefault();
     var email = document.getElementById("siEmail").value.trim();
@@ -36,6 +44,19 @@
       var q = null; try { q = localStorage.getItem("ijhtQuestionnaire"); } catch(e){}
       location.href = q ? "../questionnaire/" : "../david/";
     } catch(e) { msg.textContent = "Something went wrong on our side. Please try again in a moment."; }
+  });
+  document.getElementById("forgotLink").addEventListener("click", function(){
+    var f = document.getElementById("forgotForm"); f.hidden = !f.hidden;
+    if (!f.hidden) { var e = document.getElementById("fpEmail"); e.value = document.getElementById("siEmail").value; e.focus(); }
+  });
+  document.getElementById("forgotForm").addEventListener("submit", async function(ev){
+    ev.preventDefault();
+    var fm = document.getElementById("fpMsg");
+    var email = document.getElementById("fpEmail").value.trim();
+    if (!email) { fm.textContent = "Please add your email first."; return; }
+    fm.textContent = "Sending…";
+    try { await IJHT.recover(email); } catch(e) {}
+    fm.textContent = "If that email has an account, a reset link is on its way — check your inbox.";
   });
 })();
 </script>

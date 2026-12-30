@@ -32,9 +32,21 @@
   }
   function rest(path, options) {
     options = options || {};
-    options.headers = authHeaders();
+    var headers = authHeaders();
+    // POST and PATCH writes must return the written row: without this header
+    // PostgREST returns an empty body and parsing it as JSON would throw
+    // even though the write succeeded.
+    var method = String(options.method || "GET").toUpperCase();
+    if (method === "POST" || method === "PATCH") {
+      headers["Prefer"] = "return=representation";
+    }
+    options.headers = headers;
     return fetch(SUPABASE_URL + path, options).then(function (response) {
-      return response.json().then(function (data) {
+      return response.text().then(function (text) {
+        var data = null;
+        if (text) {
+          try { data = JSON.parse(text); } catch (e) { data = null; }
+        }
         if (!response.ok) throw new Error((data && data.message) || ("Request failed (HTTP " + response.status + ")."));
         return data;
       });
@@ -109,68 +121,59 @@
       .then(render)
       .catch(function (error) { showNotice(error.message, true); list.innerHTML = ""; });
   }
-  function uniqueSiteId(base) {
-    var candidate = base;
-    var suffix = 2;
-    function check() {
-      return rest("/rest/v1/jobs?site_id=eq." + encodeURIComponent(candidate) + "&select=id")
-        .then(function (rows) {
-          if (rows.length) { candidate = base + "-" + suffix; suffix += 1; return check(); }
-          return candidate;
-        });
-    }
-    return check();
-  }
   function approve(id) {
     clearNotice();
     showNotice("Publishing…");
     return rest("/rest/v1/job_submissions?id=eq." + encodeURIComponent(id) + "&select=id,company_name,contact_email,job_title,category,location_text,pay_text,plan,description,status,created_at")
       .then(function (rows) {
-        if (!rows.length) throw new Error("That submission is no longer pending.");
+        if (!rows || !rows.length) throw new Error("That submission is no longer pending.");
         var sub = rows[0];
         if (sub.status !== "pending_review") throw new Error("That submission is no longer pending.");
-        var datePart = new Date().toISOString().slice(0, 10).replace(/-/g, "");
-        var base = slug(sub.job_title + "-" + sub.company_name) + "-" + datePart;
-        return uniqueSiteId(base).then(function (siteId) {
-          var parsed = parsePay(sub.pay_text);
-          var now = new Date();
-          var expires = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
-          var job = {
-            source: "employer",
-            source_id: String(sub.id),
-            title: sub.job_title,
-            company: sub.company_name,
-            company_key: slug(sub.company_name),
-            location_text: sub.location_text,
-            zip: null,
-            lat: null,
-            lng: null,
-            distance_mi: null,
-            category: sub.category,
-            tags: null,
-            pay_min: parsed.pay_min,
-            pay_max: parsed.pay_max,
-            pay_period: parsed.pay_period,
-            pay_text_raw: sub.pay_text || null,
-            pay_is_estimate: false,
-            description_snippet: String(sub.description || "").trim().slice(0, 300),
-            apply_url: null,
-            posted_at: now.toISOString(),
-            expires_at: expires.toISOString(),
-            status: "live",
-            confidence: null,
-            site_id: siteId,
-            job_type: null,
-            qualifications: null,
-            description_full: sub.description
-          };
-          // Insert the live job first; only then mark the submission approved.
-          return rest("/rest/v1/jobs", { method: "POST", body: JSON.stringify(job) }).then(function () {
-            return rest("/rest/v1/job_submissions?id=eq." + encodeURIComponent(sub.id), {
-              method: "PATCH",
-              body: JSON.stringify({ status: "approved" })
-            }).then(function () { return siteId; });
-          });
+        var parsed = parsePay(sub.pay_text);
+        var now = new Date();
+        var expires = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+        // id and site_id are omitted on purpose: jobs.id is GENERATED ALWAYS
+        // AS IDENTITY and jobs.site_id is an integer with a sequence default,
+        // so the database assigns both.
+        var job = {
+          source: "employer",
+          source_id: String(sub.id),
+          title: sub.job_title,
+          company: sub.company_name,
+          company_key: slug(sub.company_name),
+          location_text: sub.location_text,
+          zip: null,
+          lat: null,
+          lng: null,
+          distance_mi: null,
+          category: sub.category,
+          tags: null,
+          pay_min: parsed.pay_min,
+          pay_max: parsed.pay_max,
+          pay_period: parsed.pay_period,
+          pay_text_raw: sub.pay_text || null,
+          pay_is_estimate: false,
+          description_snippet: String(sub.description || "").trim().slice(0, 300),
+          apply_url: null,
+          posted_at: now.toISOString(),
+          expires_at: expires.toISOString(),
+          status: "live",
+          confidence: null,
+          job_type: null,
+          qualifications: null,
+          description_full: sub.description
+        };
+        // Insert the live job first; only then mark the submission approved.
+        // With Prefer: return=representation the insert returns the created
+        // row, including its database-assigned integer site_id.
+        return rest("/rest/v1/jobs", { method: "POST", body: JSON.stringify(job) }).then(function (created) {
+          var createdRow = Array.isArray(created) ? created[0] : created;
+          var siteId = createdRow ? createdRow.site_id : null;
+          if (siteId == null) throw new Error("The job was created but the database did not return its site_id.");
+          return rest("/rest/v1/job_submissions?id=eq." + encodeURIComponent(sub.id), {
+            method: "PATCH",
+            body: JSON.stringify({ status: "approved" })
+          }).then(function () { return siteId; });
         });
       })
       .then(function (siteId) {

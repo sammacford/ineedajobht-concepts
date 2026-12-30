@@ -190,8 +190,10 @@ postedLabel=function(j){if(!Number.isFinite(j.posted))return '';if(j.posted===0)
 payOpts=function(){return '<option value="">'+t('payAny')+'</option><option value="15">'+t('pay15')+'</option><option value="20">'+t('pay20')+'</option><option value="25">'+t('pay25')+'</option><option value="30">'+t('pay30')+'</option>';};
 shiftOpts=function(){return '<option value="">'+t('shiftAny')+'</option><option value="Day">'+t('day')+'</option><option value="Night">'+t('night')+'</option><option value="Evening">'+t('evening')+'</option><option value="Weekend">'+t('weekend')+'</option><option value="Flexible">'+t('flexible')+'</option>';};
 sortOpts=function(){return '<option value="newest">'+t('sortNew')+'</option><option value="pay">'+t('sortPay')+'</option><option value="close">'+t('sortClose')+'</option>';};
-filterSelects=function(){return '<select id="pay" aria-label="Minimum pay">'+payOpts()+'</select><span style="font-size:13px;color:#5a6470">'+t('payNote')+'</span><select id="shift" aria-label="Shift">'+shiftOpts()+'</select><select id="sort" aria-label="Sort order">'+sortOpts()+'</select> <label style="font-size:14px;white-space:nowrap"><input type="checkbox" id="nocar"> '+t('nocar')+'</label>';};
-var SYN={crew:["crew","team"],team:["team","crew"],server:["server","waiter","waitress","waitstaff"],waiter:["waiter","server"],waitress:["waitress","server"],waitstaff:["waitstaff","server"],forklift:["forklift","lift truck"],warehouse:["warehouse","distribution","fulfillment"],distribution:["distribution","warehouse"],fulfillment:["fulfillment","warehouse"],cook:["cook","chef"],chef:["chef","cook"],driver:["driver","driving"]};function stemVar(a){if(a.length<=3)return a+"s";if(a.slice(-2)==="ss")return a+"es";if(a.slice(-1)==="s")return a.slice(0,-1);return a+"s";}function tokHit(hay,t){var alts=SYN[t]?SYN[t].slice():[t];var all=alts.slice();for(var i=0;i<alts.length;i++){var s=stemVar(alts[i]);if(all.indexOf(s)<0)all.push(s);}for(var k=0;k<all.length;k++){if(hay.indexOf(" "+all[k]+" ")>=0)return true;}return false;}filterJobs=function(q,cat,area,maxMi,payMin,shift){function norm(s){return String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').replace(/\s+/g,' ').trim();}function canonLoc(s){return norm(String(s||'').split(',')[0]);}var toks=norm(q).split(' ').filter(function(t){return t.length>1;});var noCar=false;var nc=document.getElementById('nocar');if(nc)noCar=nc.checked;var areaC=canonLoc(area);return JOBS.filter(function(j){var hay=' '+norm(j.t+' '+j.co+' '+j.c+' '+canonLoc(j.loc||j.a))+' ';var okQ=!toks.length||toks.every(function(t){return tokHit(hay,t);});var okC=!cat||j.c===cat;var okA=!area||canonLoc(j.loc||j.a)===areaC;var okM=maxMi===null||maxMi===undefined||(j.mi>0&&j.mi<=maxMi);var okP=!payMin||payLow(j)>=payMin;var okS=!shift||j.sh===shift.toLowerCase();var okN=!noCar||(j.mi>0&&COMMUTE[j.a]&&COMMUTE[j.a].t===1)||j.c==='Work From Home';return okQ&&okC&&okA&&okM&&okP&&okS&&okN})};
+filterSelects=function(){return '<select id="pay" aria-label="Minimum pay">'+payOpts()+'</select><span style="font-size:13px;color:#5a6470">'+t('payNote')+'</span><select id="posted" aria-label="Date posted">'+postedOpts()+'</select><select id="ftype" aria-label="Job type">'+ftypeOpts()+'</select><select id="sort" aria-label="Sort order">'+sortOpts()+'</select> <label style="font-size:14px;white-space:nowrap"><input type="checkbox" id="nocar"> '+t('nocar')+'</label> <label style="font-size:14px;white-space:nowrap"><input type="checkbox" id="remote"> '+t('remote')+'</label>';};
+postedOpts=function(){return '<option value="">'+t('postedAny')+'</option><option value="0">'+t('postedToday')+'</option><option value="7">'+t('posted7')+'</option><option value="30">'+t('posted30')+'</option>';};
+ftypeOpts=function(){var seen={};var vals=[];JOBS.forEach(function(j){if(j.type&&!seen[j.type]){seen[j.type]=1;vals.push(j.type);}});vals.sort();var h='<option value="">'+t('ftypeAny')+'</option>';vals.forEach(function(v){h+='<option value="'+esc(v)+'">'+esc(v)+'</option>';});return h;};
+var SYN={crew:["crew","team"],team:["team","crew"],server:["server","waiter","waitress","waitstaff"],waiter:["waiter","server"],waitress:["waitress","server"],waitstaff:["waitstaff","server"],forklift:["forklift","lift truck"],warehouse:["warehouse","distribution","fulfillment"],distribution:["distribution","warehouse"],fulfillment:["fulfillment","warehouse"],cook:["cook","chef"],chef:["chef","cook"],driver:["driver","driving"]};function stemVar(a){if(a.length<=3)return a+"s";if(a.slice(-2)==="ss")return a+"es";if(a.slice(-1)==="s")return a.slice(0,-1);return a+"s";}function tokHit(hay,t){var alts=SYN[t]?SYN[t].slice():[t];var all=alts.slice();for(var i=0;i<alts.length;i++){var s=stemVar(alts[i]);if(all.indexOf(s)<0)all.push(s);}for(var k=0;k<all.length;k++){if(hay.indexOf(" "+all[k]+" ")>=0)return true;}return false;}filterJobs=function(q,cat,area,maxMi,payMin,postedMax,ftype){function norm(s){return String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').replace(/\s+/g,' ').trim();}function canonLoc(s){return norm(String(s||'').split(',')[0]);}var toks=norm(q).split(' ').filter(function(t){return t.length>1;});var noCar=false;var nc=document.getElementById('nocar');if(nc)noCar=nc.checked;var remote=false;var rm=document.getElementById('remote');if(rm)remote=rm.checked;var areaC=canonLoc(area);return JOBS.filter(function(j){var hay=' '+norm(j.t+' '+j.co+' '+j.c+' '+canonLoc(j.loc||j.a))+' ';var okQ=!toks.length||toks.every(function(t){return tokHit(hay,t);});var okC=!cat||j.c===cat;var okA=!area||canonLoc(j.loc||j.a)===areaC;var okM=maxMi===null||maxMi===undefined||(j.mi>0&&j.mi<=maxMi);var okP=!payMin||payLow(j)>=payMin;var okD=postedMax===null||postedMax===undefined||j.posted<=postedMax;var okT=!ftype||j.type===ftype;var okN=!noCar||(j.mi>0&&COMMUTE[j.a]&&COMMUTE[j.a].t===1)||j.c==='Work From Home';var okR=!remote||j.c==='Work From Home'||/remote|work from home/i.test(j.loc||'');return okQ&&okC&&okA&&okM&&okP&&okD&&okT&&okN&&okR})};
 jobCard=function(j){
  var x=j.d||'';
  return '<article class="job" style="overflow-wrap:anywhere">'+badge(j)+
@@ -251,15 +253,12 @@ I18N.en.findLane='Find your lane ↓';I18N.es.findLane='Encuentra tu camino ↓'
 I18N.en.homeEmpH='Hiring in Houston?';I18N.es.homeEmpH='¿Contratas en Houston?';
 I18N.en.homeEmpL='Post a Houston-area job and reach people who already live and work within 50 miles of downtown. Job seekers browse free — no account needed just to look.';I18N.es.homeEmpL='Publica un empleo en el área de Houston y llega a personas que ya viven y trabajan a menos de 50 millas del centro. Buscar empleo es gratis, sin cuenta, solo para mirar.';
 I18N.en.postJob='Post a job →';I18N.es.postJob='Publicar un empleo →';
-I18N.en.strip1='🌅 Early shifts';I18N.es.strip1='🌅 Turnos de madrugada';
-I18N.en.strip2='🌙 Night shifts';I18N.es.strip2='🌙 Turnos de noche';
 I18N.en.strip3='🏠 Work from home';I18N.es.strip3='🏠 Trabajo desde casa';
 
 I18N.en.moreLanes='More lanes.';
 I18N.es.moreLanes='Más caminos.';
 document.querySelectorAll('h2').forEach(function(h){if(h.textContent.trim()==='More lanes.')h.setAttribute('data-i18n','moreLanes');});I18N.en.strip4='🎓 No experience needed';I18N.es.strip4='🎓 Sin experiencia';
-I18N.en.strip5='🤝 Second chance';I18N.es.strip5='🤝 Segunda oportunidad';
-I18N.en.strip6='💵 Paid weekly';I18N.es.strip6='💵 Pago semanal';
+I18N.en.postedAny='Any time';I18N.es.postedAny='Cualquier fecha';I18N.en.posted7='Last 7 days';I18N.es.posted7='Últimos 7 días';I18N.en.posted30='Last 30 days';I18N.es.posted30='Últimos 30 días';I18N.en.ftypeAny='Any type';I18N.es.ftypeAny='Cualquier tipo';I18N.en.remote='Remote only';I18N.es.remote='Solo remoto';
 
 // Round B: translate Jobs Category options and Sign In select options (Dec 25, 2026)
 I18N.en.anyArea50='Anywhere within 50 miles';I18N.es.anyArea50='Cualquier lugar a menos de 50 millas';
@@ -412,16 +411,18 @@ function initLiveFilters(){
  if(q.has('area'))area.value=q.get('area');
  if(q.has('dist'))dist.value=q.get('dist');
  if(q.has('q')&&!input.value)input.value=q.get('q');
-if(q.has('shift'))el('shift').value=q.get('shift');
+if(q.has('posted'))el('posted').value=q.get('posted');
+if(q.has('ftype'))el('ftype').value=q.get('ftype');
+if(q.has('remote'))el('remote').checked=true;
  function run(){
-  var rows=filterJobs(input.value,category||(cat&&cat.value),area.value,dist.value?+dist.value:null,+el('pay').value,el('shift').value);
+  var rows=filterJobs(input.value,category||(cat&&cat.value),area.value,dist.value?+dist.value:null,+el('pay').value,el('posted').value?+el('posted').value:null,el('ftype').value);
   showJobs(diversifyJobs(sortJobs(rows,el('sort').value)),'jobList');
  }
  bar.addEventListener('input',run);
  bar.addEventListener('change',function(e){if(e.target.tagName==='SELECT')run()});
  el(category?'cclear':'clearAll').onclick=function(){
   bar.querySelectorAll('select').forEach(x=>x.selectedIndex=0);
-  input.value='';el('nocar').checked=false;run();
+  input.value='';el('nocar').checked=false;el('remote').checked=false;run();
  };
  document.dispatchEvent(new Event('listingsFiltersReady'));run();
 }

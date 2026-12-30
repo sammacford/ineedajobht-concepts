@@ -113,6 +113,9 @@ function extractHourlyRateFromTitle(title){
 function formatHourlyAmount(n){return '$'+(Number.isInteger(n)?String(n):n.toFixed(2));}
 function formatHourlyRange(low,high){return low===high?formatHourlyAmount(low)+'/hr':formatHourlyAmount(low)+'\u2013'+formatHourlyAmount(high)+'/hr';}
 var HOURLY_LANES={'Warehouse':1,'Retail':1,'Fast Food':1,'Food Service':1,'Driving':1,'Customer Service':1,'Construction':1};
+function stripText(s){
+ return String(s||'').replace(/```[A-Za-z]* ?/g,'').replace(/^ {2,}/,' ');
+}
 function makeJob(r,day){
  var cats=CATS.find(function(pair){return pair.includes(r.category)});
  var source={usajobs:'USAJobs',adzuna:'Adzuna',direct:'Direct employer',employer:'Direct employer'}[r.source];
@@ -145,7 +148,7 @@ function makeJob(r,day){
   pay:displayPay,
   low:pay&&rate?Number(r.pay_min||0)/rate:0,high:pay&&rate?Number(r.pay_max||r.pay_min||0)/rate:0,
   type:normalizeJobType(r.job_type)||'',shift:shift,sh:shift.split(' ')[0].toLowerCase(),tags:tags.join(' '),
-  d:String(r.description_snippet||''),df:String(r.description_full||''),q:String(r.qualifications||''),url:safeURL(r.apply_url),
+  d:stripText(r.description_snippet||''),df:stripText(r.description_full||''),q:String(r.qualifications||''),url:safeURL(r.apply_url),
   posted:posted&&Number.isFinite(Date.parse(posted))?Math.max(0,(Date.parse(day)-Date.parse(posted))/86400000):Infinity,postedDate:posted||'',
   close:r.expires_at||'',expires:r.expires_at
  };

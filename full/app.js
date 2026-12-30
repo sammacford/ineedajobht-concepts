@@ -34,7 +34,7 @@ function shiftFromText(s){var t=' '+(s||'').toLowerCase().replace(/[^a-z0-9]+/g,
   pay:pay==null||!String(pay).trim()?'Pay not listed':String(pay),
   low:pay&&rate?Number(r.pay_min||0)/rate:0,high:pay&&rate?Number(r.pay_max||r.pay_min||0)/rate:0,
   type:String(r.job_type||''),shift:shift,sh:shift.split(' ')[0].toLowerCase(),tags:tags.join(' '),
-  d:String(r.description_snippet||''),q:String(r.qualifications||''),url:safeURL(r.apply_url),
+  d:String(r.description_snippet||''),df:String(r.description_full||''),q:String(r.qualifications||''),url:safeURL(r.apply_url),
   posted:posted&&Number.isFinite(Date.parse(posted))?Math.max(0,(Date.parse(day)-Date.parse(posted))/86400000):Infinity,
   close:r.expires_at||'',expires:r.expires_at
  };
@@ -57,7 +57,7 @@ async function readJobs(detail,signal){
   var key=new URLSearchParams(location.search).get('id')||'';
   if(!/^(row-)?[1-9]\d*$/.test(key))return [];
   var query=key.startsWith('row-')?{id:'eq.'+key.slice(4)}:{site_id:'eq.'+key};
-  var selected=await readPage({...query,select:JOB_COLUMNS+',qualifications',limit:1},signal);
+  var selected=await readPage({...query,select:JOB_COLUMNS+',qualifications,description_full',limit:1},signal);
   if(!selected.rows.length)return [];
   var job=selected.rows[0];
   if(!activeRow(job,houstonDate.format(new Date()),Date.now()))return [];
@@ -97,11 +97,11 @@ function listingCredit(){
 }
 function realDetail(j){
  var link=j.url?'<a class="cta" href="'+esc(j.url)+'" target="_blank" rel="noopener">View full listing and apply ↗</a>':'Application link unavailable';
- var desc=j.d.length>=400&&!/[.!?…]$/.test(j.d.trim())?excerpt(j.d,j.d.length):esc(j.d);
+ var full=j.df&&j.df.trim()?j.df:'';var desc=full?esc(full):(j.d.length>=400&&!/[.!?…]$/.test(j.d.trim())?excerpt(j.d,j.d.length):esc(j.d));var descNote=full?'':'<p><em>The source listing shows only this much of the description.</em></p>';
  return '<section class="job-detail" style="overflow-wrap:anywhere">'+badge(j)+
  '<p><strong>'+esc(j.co)+'</strong> &middot; '+place(j)+(j.type?' &middot; '+esc(typeName(j.type)):'')+'</p><p class="pay">'+esc(j.pay)+'</p>'+
  (j.close?'<p>Listing expires '+esc(j.close)+'</p>':'')+
- (desc?'<h2>Job overview</h2><p style="white-space:pre-line">'+desc+'</p>':'')+
+ (desc?'<h2>Job overview</h2><p style="white-space:pre-line">'+desc+'</p>'+descNote:'')+
  (j.q&&j.q.length!==900?'<h2>Qualifications</h2><p style="white-space:pre-line">'+esc(j.q)+'</p>':'')+
  '<p>'+link+'</p>'+saveButton(j)+'</section>';
 }
@@ -422,7 +422,7 @@ if(q.has('shift'))el('shift').value=q.get('shift');
  };
  document.dispatchEvent(new Event('listingsFiltersReady'));run();
 }
-document.addEventListener('DOMContentLoaded',mountLiveBoard);
+function applyMember(sess){var email=sess&&sess.user&&sess.user.email;var token=sess&&sess.access_token;if(!email||!token)return Promise.resolve(null);var H={apikey:JOBS_ANON_KEY,Authorization:'Bearer '+token};var base=JOBS_ENDPOINT.replace(/\/jobs$/,'')+'/';function get(p){return fetch(base+p,{headers:H}).then(function(r){return r.ok?r.json():[];}).catch(function(){return [];});}return get('assistant_members?email=eq.'+encodeURIComponent(email)+'&select=id,first_name&limit=1').then(function(ms){if(!ms||!ms.length)return null;var m=ms[0];return Promise.all([get('assistant_profiles?member_id=eq.'+m.id+'&select=titles,skills,education,certs,target_companies,pay_floor,level&limit=1'),get('assistant_resumes?member_id=eq.'+m.id+'&select=id,status&limit=1')]).then(function(rs){var p=(rs[0]&&rs[0][0])||null;var r=(rs[1]&&rs[1][0])||null;if(!p&&!r)return null;return{name:m.first_name||'',profile:p,resume:!!r};});});}function applyReview(job,member,url,sess){var ov=document.getElementById('applyReview');if(ov)ov.remove();ov=document.createElement('div');ov.id='applyReview';var p=member.profile||{};var items=[];if(p.titles&&p.titles.length)items.push('Target roles: '+p.titles.slice(0,3).join(', '));if(p.skills&&p.skills.length)items.push('Skills: '+p.skills.slice(0,5).join(', '));if(p.target_companies&&p.target_companies.length)items.push('Target companies: '+p.target_companies.slice(0,3).join(', '));if(p.pay_floor)items.push('Pay floor: $'+p.pay_floor);items.push(member.resume?'Resume on file: yes.':'Resume on file: no.');ov.innerHTML='<div data-apply-close="1" style="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9998"></div><div role="dialog" aria-label="Review before you apply" style="position:fixed;z-index:9999;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;color:#111;max-width:560px;width:calc(100% - 32px);max-height:85vh;overflow:auto;padding:20px;border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.35)"><h2>Review before you apply</h2><p><strong>'+esc(job.t)+'</strong> &middot; '+esc(job.co)+(job.a?' &middot; '+esc(job.a):'')+'</p>'+(job.pay?'<p>'+esc(job.pay)+'</p>':'')+'<p>Applying as '+(member.name?esc(member.name):'a member')+'.</p>'+(items.length?'<ul>'+items.map(function(s){return '<li>'+esc(s)+'</li>';}).join('')+'</ul>':'')+'<p><button type="button" class="cta" data-apply-confirm="1">Confirm and open the original listing</button> <button type="button" data-apply-close="1">Cancel</button></p><p><em>This opens the original listing, where you apply directly. We never apply for you.</em></p></div>';ov._url=url;ov._sess=sess;ov._job=job;document.body.appendChild(ov);}function recordApplyClick(sess,job){var email=sess&&sess.user&&sess.user.email;var token=sess&&sess.access_token;if(!email||!token)return Promise.resolve(false);return fetch(JOBS_ENDPOINT.replace(/\/jobs$/,'')+'/apply_clicks',{method:'POST',headers:{apikey:JOBS_ANON_KEY,Authorization:'Bearer '+token,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({member_email:email,job_ref:String(job.id),job_title:job.t,job_company:job.co})}).then(function(r){return r.ok;}).catch(function(){return false;});}document.addEventListener('click',function(e){var a=e.target.closest?e.target.closest('a[data-apply]'):null;if(a){var sess=(window.IJHT&&IJHT.getSession)?IJHT.getSession():null;if(!sess||!sess.access_token)return;e.preventDefault();var job={id:a.getAttribute('data-job'),t:a.getAttribute('data-title')||'',co:a.getAttribute('data-company')||'',a:a.getAttribute('data-area')||'',pay:a.getAttribute('data-pay')||''};var url=a.href;applyMember(sess).then(function(member){if(!member){window.open(url,'_blank');return;}applyReview(job,member,url,sess);});return;}var cf=e.target.closest?e.target.closest('[data-apply-confirm]'):null;if(cf){var ov=document.getElementById('applyReview');if(!ov)return;var url2=ov._url,sess2=ov._sess,job2=ov._job;ov.remove();window.open(url2,'_blank');recordApplyClick(sess2,job2);return;}var cx=e.target.closest?e.target.closest('[data-apply-close]'):null;if(cx){var ov2=document.getElementById('applyReview');if(ov2)ov2.remove();return;}});document.addEventListener('DOMContentLoaded',mountLiveBoard);
 
 /* IJHT_AUTH_WIRED_v1 — Step 4: signup/signin + member-signup (append-only) */
 (function(){

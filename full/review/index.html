@@ -49,8 +49,27 @@
 <p class="muted">Approving publishes the job immediately. Rejecting removes it from this queue and creates no live job.</p>
 <div class="review-list" id="reviewList"></div>
 </section>
+<section class="card" id="applicationsCard" hidden>
+<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center">
+<h2 style="margin:0">Applications to employer jobs</h2>
+<div><button class="btn btn-primary" id="showApplicationsBtn" type="button">Load applications</button> <button class="btn btn-ghost" id="refreshApplicationsBtn" type="button">Refresh</button></div>
+</div>
+<p class="muted" id="applicationNote">Applications sent through the on-site form on employer job pages, grouped by job. Only employer jobs have this form; feed jobs apply on the source site.</p>
+<div class="review-list" id="applicationList"></div>
+</section>
 </main>
 <footer class="site-footer"><div class="wrap"><p>&copy; 2026 I Need a Job Houston Texas.</p></div></footer>
 <script src="./review.js"></script>
+<script src="./applications.js"></script>
+<script>
+(function () {
+  var reviewCard = document.getElementById("reviewCard");
+  var appsCard = document.getElementById("applicationsCard");
+  if (reviewCard && appsCard && window.MutationObserver) {
+    new MutationObserver(function () { appsCard.hidden = reviewCard.hidden; }).observe(reviewCard, { attributes: true, attributeFilter: ["hidden"] });
+    appsCard.hidden = reviewCard.hidden;
+  }
+})();
+</script>
 </body>
 </html>

@@ -18,7 +18,7 @@ function safeURL(raw){
 }
 function shiftFromText(s){var t=' '+(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ')+' ';if(/\b(night shift|nights?|3rd shift|third shift|overnight|graveyard)\b/.test(t))return 'Night';if(/\b(evening shift|evenings?|2nd shift|second shift|swing shift)\b/.test(t))return 'Evening';if(/\b(day shift|daytime|1st shift|first shift)\b/.test(t))return 'Day';if(/\b(weekend shift|weekends?)\b/.test(t))return 'Weekend';if(/\b(flexible shift|flexible schedule|flexible hours|flexible working|flexible work)\b/.test(t))return 'Flexible';return '';}function makeJob(r,day){
  var cats=CATS.find(function(pair){return pair.includes(r.category)});
- var source={usajobs:'USAJobs',adzuna:'Adzuna',direct:'Direct employer'}[r.source];
+ var source={usajobs:'USAJobs',adzuna:'Adzuna',direct:'Direct employer',employer:'Direct employer'}[r.source];
  if(!source || typeof source!=='string'||!Number.isSafeInteger(r.id))throw Error('Unknown listing source');
  var legacy=Number.isSafeInteger(r.site_id)&&r.site_id>0;
  var locationText=String(r.location_text||'');

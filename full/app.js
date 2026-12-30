@@ -101,6 +101,18 @@ function normalizeArea(raw){
   if(AREA_DENY.test(s))return null;
   return null; /* not a known Houston-area place: creates no filter option */
 }
+function extractHourlyRateFromTitle(title){
+ if(title==null)return null;
+ var m=String(title).match(/\$\s*([\d,]+(?:\.\d{1,2})?)\s*(?:(?:-|\u2013|\u2014|to)\s*\$?\s*([\d,]+(?:\.\d{1,2})?))?\s*(?:\/\s*(?:hr|hour)s?|per\s+hour|an?\s+hour|hourly)\b/i);
+ if(!m)return null;
+ var low=parseFloat(String(m[1]).replace(/,/g,''));
+ var high=m[2]?parseFloat(String(m[2]).replace(/,/g,'')):low;
+ if(!isFinite(low)||!isFinite(high)||low<=0||high<low)return null;
+ return {low:low,high:high};
+}
+function formatHourlyAmount(n){return '$'+(Number.isInteger(n)?String(n):n.toFixed(2));}
+function formatHourlyRange(low,high){return low===high?formatHourlyAmount(low)+'/hr':formatHourlyAmount(low)+'\u2013'+formatHourlyAmount(high)+'/hr';}
+var HOURLY_LANES={'Warehouse':1,'Retail':1,'Fast Food':1,'Food Service':1,'Driving':1,'Customer Service':1,'Construction':1};
 function makeJob(r,day){
  var cats=CATS.find(function(pair){return pair.includes(r.category)});
  var source={usajobs:'USAJobs',adzuna:'Adzuna',direct:'Direct employer',employer:'Direct employer'}[r.source];
@@ -110,13 +122,27 @@ function makeJob(r,day){
  var pay=r.pay_is_estimate===true?null:r.pay_text_raw;
  var posted=r.posted_at&&String(r.posted_at).slice(0,10);
  var rate=r.pay_period==='yr'?2080:r.pay_period==='hr'?1:null;
+ var titleRate=r.pay_period==='yr'?extractHourlyRateFromTitle(r.title):null;
+ var jt=String(r.job_type||'').toLowerCase();
+ var isPartTime=jt.indexOf('part-time')!==-1||jt.indexOf('part time')!==-1;
+ var isFullTime=jt.indexOf('full-time')!==-1||jt.indexOf('full time')!==-1;
+ var annualHigh=Number(r.pay_max||r.pay_min||0);
+ var convertedHigh=r.pay_period==='yr'&&annualHigh>0?annualHigh/2080:0;
+ var convertedLow=r.pay_period==='yr'&&Number(r.pay_min||0)>0?Number(r.pay_min)/2080:0;
+ var displayPay;
+ if(pay==null||!String(pay).trim()){displayPay='Pay not listed';}
+ else if(r.pay_period==='hr'){displayPay=String(pay);}
+ else if(r.pay_period==='yr'&&titleRate){displayPay=formatHourlyRange(titleRate.low,titleRate.high);}
+ else if(r.pay_period==='yr'&&Number(r.pay_min||0)>0&&annualHigh>0&&(isPartTime||(convertedHigh>0&&convertedHigh<=75&&!isFullTime))){displayPay=formatHourlyRange(convertedLow,convertedHigh);}
+ else if(r.pay_period==='yr'&&convertedHigh>75&&HOURLY_LANES[String(r.category||'')]){displayPay='Pay not listed';}
+ else{displayPay=String(pay);}
  var tags=Array.isArray(r.tags)?r.tags:[];
  var shift=tags.find(function(tag){return /^(day|night|evening|weekend|flexible)( shift)?$/i.test(tag)})||shiftFromText((r.title||'')+' '+(r.description_snippet||'')+' '+(r.qualifications||''))||'';
  return {
   id:legacy?r.site_id:'row-'+r.id,src:source,t:String(r.title||''),co:String(r.company||''),ck:String(r.company_key||''),
   c:cats?cats[0]:String(r.category||'Other'),a:normalizeArea(locationText)||'',loc:locationText,
   mi:Number(r.distance_mi)>0?Number(r.distance_mi):null,
-  pay:pay==null||!String(pay).trim()?'Pay not listed':String(pay),
+  pay:displayPay,
   low:pay&&rate?Number(r.pay_min||0)/rate:0,high:pay&&rate?Number(r.pay_max||r.pay_min||0)/rate:0,
   type:normalizeJobType(r.job_type)||'',shift:shift,sh:shift.split(' ')[0].toLowerCase(),tags:tags.join(' '),
   d:String(r.description_snippet||''),df:String(r.description_full||''),q:String(r.qualifications||''),url:safeURL(r.apply_url),

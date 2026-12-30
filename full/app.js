@@ -188,7 +188,7 @@ payOpts=function(){return '<option value="">'+t('payAny')+'</option><option valu
 shiftOpts=function(){return '<option value="">'+t('shiftAny')+'</option><option value="Day">'+t('day')+'</option><option value="Night">'+t('night')+'</option><option value="Evening">'+t('evening')+'</option><option value="Weekend">'+t('weekend')+'</option><option value="Flexible">'+t('flexible')+'</option>';};
 sortOpts=function(){return '<option value="newest">'+t('sortNew')+'</option><option value="pay">'+t('sortPay')+'</option><option value="close">'+t('sortClose')+'</option>';};
 filterSelects=function(){return '<select id="pay" aria-label="Minimum pay">'+payOpts()+'</select><span style="font-size:13px;color:#5a6470">'+t('payNote')+'</span><select id="shift" aria-label="Shift">'+shiftOpts()+'</select><select id="sort" aria-label="Sort order">'+sortOpts()+'</select> <label style="font-size:14px;white-space:nowrap"><input type="checkbox" id="nocar"> '+t('nocar')+'</label>';};
-filterJobs=function(q,cat,area,maxMi,payMin,shift){function norm(s){return String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').replace(/\s+/g,' ').trim();}function canonLoc(s){return norm(String(s||'').split(',')[0]);}var toks=norm(q).split(' ').filter(function(t){return t.length>1;});var noCar=false;var nc=document.getElementById('nocar');if(nc)noCar=nc.checked;var areaC=canonLoc(area);return JOBS.filter(function(j){var hay=' '+norm(j.t+' '+j.co+' '+j.c+' '+canonLoc(j.loc||j.a))+' ';var okQ=!toks.length||toks.every(function(t){return hay.indexOf(' '+t+' ')>=0;});var okC=!cat||j.c===cat;var okA=!area||canonLoc(j.loc||j.a)===areaC;var okM=maxMi===null||maxMi===undefined||(j.mi>0&&j.mi<=maxMi);var okP=!payMin||payLow(j)>=payMin;var okS=!shift||j.sh===shift.toLowerCase();var okN=!noCar||(j.mi>0&&COMMUTE[j.a]&&COMMUTE[j.a].t===1)||j.c==='Work From Home';return okQ&&okC&&okA&&okM&&okP&&okS&&okN})};
+var SYN={crew:["crew","team"],team:["team","crew"],server:["server","waiter","waitress","waitstaff"],waiter:["waiter","server"],waitress:["waitress","server"],waitstaff:["waitstaff","server"],forklift:["forklift","lift truck"],warehouse:["warehouse","distribution","fulfillment"],distribution:["distribution","warehouse"],fulfillment:["fulfillment","warehouse"],cook:["cook","chef"],chef:["chef","cook"],driver:["driver","driving"]};function stemVar(a){if(a.length<=3)return a+"s";if(a.slice(-2)==="ss")return a+"es";if(a.slice(-1)==="s")return a.slice(0,-1);return a+"s";}function tokHit(hay,t){var alts=SYN[t]?SYN[t].slice():[t];var all=alts.slice();for(var i=0;i<alts.length;i++){var s=stemVar(alts[i]);if(all.indexOf(s)<0)all.push(s);}for(var k=0;k<all.length;k++){if(hay.indexOf(" "+all[k]+" ")>=0)return true;}return false;}filterJobs=function(q,cat,area,maxMi,payMin,shift){function norm(s){return String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').replace(/\s+/g,' ').trim();}function canonLoc(s){return norm(String(s||'').split(',')[0]);}var toks=norm(q).split(' ').filter(function(t){return t.length>1;});var noCar=false;var nc=document.getElementById('nocar');if(nc)noCar=nc.checked;var areaC=canonLoc(area);return JOBS.filter(function(j){var hay=' '+norm(j.t+' '+j.co+' '+j.c+' '+canonLoc(j.loc||j.a))+' ';var okQ=!toks.length||toks.every(function(t){return tokHit(hay,t);});var okC=!cat||j.c===cat;var okA=!area||canonLoc(j.loc||j.a)===areaC;var okM=maxMi===null||maxMi===undefined||(j.mi>0&&j.mi<=maxMi);var okP=!payMin||payLow(j)>=payMin;var okS=!shift||j.sh===shift.toLowerCase();var okN=!noCar||(j.mi>0&&COMMUTE[j.a]&&COMMUTE[j.a].t===1)||j.c==='Work From Home';return okQ&&okC&&okA&&okM&&okP&&okS&&okN})};
 jobCard=function(j){
  var x=j.d||'';
  return '<article class="job" style="overflow-wrap:anywhere">'+badge(j)+
@@ -297,7 +297,7 @@ for(var copy of [I18N.en,I18N.es]){
  copy.heroCount=copy.todayLede=copy.laneSub=copy.laneSubH=copy.lede='';
  copy.browseAllN=copy.jobs;
 }
-function mountLiveBoard(){
+function dedupeJobs(list){var seen={};var out=[];function norm(s){return String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').replace(/\s+/g,' ').trim();}for(var i=0;i<list.length;i++){var j=list[i];var key=norm(j.co)+'|'+norm(j.t)+'|'+norm(String(j.loc||j.a).split(',')[0])+'|'+(j.sh||'');if(seen[key])continue;seen[key]=1;out.push(j);}return out;}function mountLiveBoard(){
  var el=id=>document.getElementById(id);
  var detail=el('jobDetail'), saved=el('savedList'), panel=detail||saved||el('jobList');
  if(!panel)return;
@@ -316,7 +316,7 @@ function mountLiveBoard(){
  status.textContent=es?'Cargando empleos…':'Loading live listings…';
  panel.setAttribute('aria-busy','true');
  readJobs(!!detail,controller.signal).then(function(jobs){
-  JOBS=jobs;
+  JOBS=dedupeJobs(jobs);
   if(detail){
    var key=new URLSearchParams(location.search).get('id');
    var j=jobs.find(x=>String(x.id)===key);

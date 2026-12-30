@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://sammacford.github.io/ineedajobht-concepts/full/sitemap.xml
+Sitemap: https://ineedajobht.com/full/sitemap.xml

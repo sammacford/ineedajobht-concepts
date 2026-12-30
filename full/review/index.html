@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review Job Submissions — I Need a Job Houston Texas</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="stylesheet" href="../style.css">
+<style>
+.review-list{display:grid;gap:16px}
+.sub{border:1px solid #cbd6df;border-radius:8px;padding:16px;background:#fff}
+.sub h3{margin:0 0 4px}
+.sub dl{display:grid;grid-template-columns:140px 1fr;gap:4px 12px;margin:12px 0}
+.sub dt{font-weight:700}
+.sub dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.sub .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.sub .pay-preview{font-weight:700}
+.notice{border:1px solid #cbd6df;border-left:4px solid #0f243c;background:#f2f6f9;padding:14px 16px;border-radius:8px}
+.notice.error{border-left-color:#b3261e}
+.notice[hidden]{display:none}
+.login-form{display:grid;gap:12px;max-width:420px}
+.login-form label{display:block;font-weight:700;margin-bottom:6px}
+.login-form input{width:100%;padding:10px 12px;border:1px solid #cbd6df;border-radius:8px;font:inherit}
+</style>
+</head>
+<body>
+<header class="site-header">
+<div class="wrap header-inner">
+<a class="brand" href="../">I Need a Job <span>Houston Texas</span></a>
+<nav class="main-nav" aria-label="Main"><a href="../">Find Jobs</a><a href="../employers/">For Employers</a></nav>
+</div>
+</header>
+<main class="wrap">
+<section class="page-head"><p class="eyebrow">Internal review</p><h1>Review Job Submissions</h1><p class="lede">This page is not linked from the public site. Sign in with the reviewer account created in Supabase Authentication.</p></section>
+<div class="notice" id="notice" role="status" hidden></div>
+<section class="card" id="loginCard">
+<h2>Reviewer sign-in</h2>
+<form id="loginForm" class="login-form">
+<div><label for="reviewEmail">Email</label><input id="reviewEmail" type="email" autocomplete="username" required></div>
+<div><label for="reviewPassword">Password</label><input id="reviewPassword" type="password" autocomplete="current-password" required></div>
+<div><button class="btn btn-primary" type="submit">Sign in to review</button></div>
+</form>
+</section>
+<section class="card" id="reviewCard" hidden>
+<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center">
+<h2 style="margin:0">Pending submissions</h2>
+<div><button class="btn btn-ghost" id="refreshBtn" type="button">Refresh</button> <button class="btn btn-ghost" id="signOutBtn" type="button">Sign out</button></div>
+</div>
+<p class="muted">Approving publishes the job immediately. Rejecting removes it from this queue and creates no live job.</p>
+<div class="review-list" id="reviewList"></div>
+</section>
+</main>
+<footer class="site-footer"><div class="wrap"><p>&copy; 2026 I Need a Job Houston Texas.</p></div></footer>
+<script src="./review.js"></script>
+</body>
+</html>

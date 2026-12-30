@@ -30,7 +30,7 @@ function listJoin(a){ return (a||[]).join(", "); }
 var signup = ls("ijhtSignup") || {};
 var invite = signup.invite || localStorage.getItem("ijhtInvite") || new URLSearchParams(location.search).get("invite") || null;
 var email = (signup.email || "").toLowerCase();
-var isCherie = (invite === "cherie-david" && email === "fordcher44@gmail.com");
+var isCherie = (invite === "cherie-david" && (email === "fordcher44@gmail.com" || email === "cheriedford@outlook.com"));
 var PREFILL = isCherie ? {
   titles: ["Senior Manager — Provider Network Operations","Director — Network Management","Director — Network Adequacy","Director — Provider Contracting & Negotiation","Director — Delegation Oversight","Director — Medicare Advantage Operations"],
   employers: ["HCSC (Blue Cross and Blue Shield of Texas)","Cigna","Molina Healthcare","Aon","Aetna","OGA","USPS","CGG Veritas","Achilles HR"],

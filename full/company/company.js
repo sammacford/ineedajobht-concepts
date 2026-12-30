@@ -33,11 +33,17 @@
     var emptyEl = document.getElementById("companyEmpty");
     if (!key) { if (metaEl) metaEl.textContent = "No company was selected."; if (emptyEl) emptyEl.hidden = false; return; }
     var url = SUPABASE_URL + "/rest/v1/jobs?status=eq.live&company_key=eq." + encodeURIComponent(key) + "&order=posted_at.desc&select=" + encodeURIComponent(COLUMNS);
-    var exactTotal = NaN;
-    fetch(url, { headers: { "apikey": SUPABASE_ANON_KEY, "Authorization": "Bearer " + SUPABASE_ANON_KEY, "Prefer": "count=exact" } })
-      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); var cr = r.headers.get("content-range"); if (cr && cr.indexOf("/") >= 0) exactTotal = Number(cr.split("/").pop()); return r.json(); })
+    fetch(url, { headers: { "apikey": SUPABASE_ANON_KEY, "Authorization": "Bearer " + SUPABASE_ANON_KEY } })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
       .then(function (rows) {
         rows = rows || [];
+        var todayISO = new Date().toISOString().slice(0, 10);
+        // Expiry parity with app.js activeRow: drop rows the board would hide,
+        // before grouping, counting, and locations.
+        rows = rows.filter(function (row) {
+          if (!row.expires_at) return true;
+          return String(row.expires_at).slice(0, 10) >= todayISO;
+        });
         if (!rows.length) {
           if (nameEl) nameEl.textContent = "Company jobs";
           if (metaEl) metaEl.textContent = "No live jobs from this employer were found.";
@@ -47,27 +53,40 @@
         var name = rows[0].company || key;
         if (nameEl) nameEl.textContent = name;
         document.title = name + " jobs — I Need a Job Houston Texas";
-        var jobCount = isFinite(exactTotal) ? exactTotal : rows.length;
+        // One count basis: the rows remaining after the expiry filter.
+        var jobCount = rows.length;
         var groups = groupRoles(rows);
         if (metaEl) metaEl.textContent = groups.length > 1
-          ? groups.length + " roles \u00b7 " + jobCount + (jobCount === 1 ? " opening" : " openings") + " on the board right now."
+          ? groups.length + " roles · " + jobCount + (jobCount === 1 ? " opening" : " openings") + " on the board right now."
           : jobCount + (jobCount === 1 ? " opening" : " openings") + " on the board right now.";
-        var locations = [];
-        rows.forEach(function (row) { if (row.location_text && locations.indexOf(row.location_text) === -1) locations.push(row.location_text); });
+        // Distinct CLEANED areas from the made jobs (makeJob output's .a field).
+        // An empty area contributes no location.
+        function cleanedArea(row) {
+          try {
+            if (typeof window.makeJob !== "function") return "";
+            var made = window.makeJob(row, todayISO);
+            return made && made.a ? String(made.a).trim() : "";
+          } catch (e) { return ""; }
+        }
+        function distinctAreas(list) {
+          var out = [];
+          list.forEach(function (row) {
+            var a = cleanedArea(row);
+            if (a && out.indexOf(a) === -1) out.push(a);
+          });
+          return out;
+        }
+        var locations = distinctAreas(rows);
         if (locEl && locations.length) locEl.textContent = "Locations: " + locations.join(" · ");
         function renderRow(row) {
-          if (typeof window.listingCard === "function") {
-            try {
-              var made = typeof window.makeJob === "function" ? window.makeJob(row, new Date().toISOString().slice(0, 10)) : row;
-              return window.listingCard(made);
-            } catch (e) {}
+          try {
+            return window.jobCard(window.makeJob(row, todayISO));
+          } catch (e) {
+            return "";
           }
-          var pay = row.pay_text_raw ? esc(row.pay_text_raw) + (row.pay_is_estimate ? " (estimated)" : "") : "Pay not listed";
-          return '<article class="job-card"><h3><a href="../job/?id=' + encodeURIComponent(row.site_id) + '">' + esc(row.title) + "</a></h3><p>" + esc(row.location_text || "") + "</p><p>" + pay + "</p></article>";
         }
         jobsEl.innerHTML = groups.map(function (g) {
-          var locs = [];
-          g.rows.forEach(function (r) { if (r.location_text && locs.indexOf(r.location_text) === -1) locs.push(r.location_text); });
+          var locs = distinctAreas(g.rows);
           var head = groups.length > 1 ? "<h2>" + esc(g.title) + "</h2>" + (locs.length > 1 ? "<p>" + locs.length + " locations</p>" : "") : "";
           return head + g.rows.map(renderRow).join("");
         }).join("");

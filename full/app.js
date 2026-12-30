@@ -6,7 +6,7 @@ var P=location.pathname.split('/').filter(Boolean);var FI=P.indexOf('full');var 
 }function payLow(j){return j.low}function payHigh(j){return j.high}function byNewest(a,b){return a.posted-b.posted||payHigh(b)-payHigh(a)}function sortJobs(list,mode){var l=list.slice();if(mode==='pay')l.sort(function(a,b){return payHigh(b)-payHigh(a)||a.posted-b.posted});else if(mode==='close')l.sort(function(a,b){return (a.mi>0?a.mi:Infinity)-(b.mi>0?b.mi:Infinity)||a.posted-b.posted});else l.sort(byNewest);return l}function postedLabel(j){if(j.posted===0)return 'Posted today';if(j.posted===1)return 'Posted 1 day ago';return 'Posted '+j.posted+' days ago'}var JOBS=[];
 const JOBS_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNyenJ6a3B1aWxqYnB6eGNwdmt1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgyMTQyMzIsImV4cCI6MjExMzc5MDIzMn0.SwfCMYLl7FT5XVzII17bL4eyTMoyLUxPCROqilXS-_g";
 const JOBS_ENDPOINT = "https://srzrzkpuiljbpzxcpvku.supabase.co/rest/v1/jobs";
-const JOB_COLUMNS = "id,site_id,source,status,title,company,location_text,distance_mi,category,tags,pay_min,pay_max,pay_period,pay_text_raw,pay_is_estimate,description_snippet,apply_url,posted_at,expires_at,job_type";
+const JOB_COLUMNS = "id,site_id,source,status,title,company,company_key,location_text,distance_mi,category,tags,pay_min,pay_max,pay_period,pay_text_raw,pay_is_estimate,description_snippet,apply_url,posted_at,expires_at,job_type";
 const houstonDate = new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Chicago',year:'numeric',month:'2-digit',day:'2-digit'});
 function activeRow(r,day,now){
  if(r.status!=='live')return false;
@@ -28,14 +28,14 @@ function shiftFromText(s){var t=' '+(s||'').toLowerCase().replace(/[^a-z0-9]+/g,
  var tags=Array.isArray(r.tags)?r.tags:[];
  var shift=tags.find(function(tag){return /^(day|night|evening|weekend|flexible)( shift)?$/i.test(tag)})||shiftFromText((r.title||'')+' '+(r.description_snippet||'')+' '+(r.qualifications||''))||'';
  return {
-  id:legacy?r.site_id:'row-'+r.id,src:source,t:String(r.title||''),co:String(r.company||''),
+  id:legacy?r.site_id:'row-'+r.id,src:source,t:String(r.title||''),co:String(r.company||''),ck:String(r.company_key||''),
   c:cats?cats[0]:String(r.category||'Other'),a:locationText,loc:locationText,
   mi:Number(r.distance_mi)>0?Number(r.distance_mi):null,
   pay:pay==null||!String(pay).trim()?'Pay not listed':String(pay),
   low:pay&&rate?Number(r.pay_min||0)/rate:0,high:pay&&rate?Number(r.pay_max||r.pay_min||0)/rate:0,
   type:String(r.job_type||''),shift:shift,sh:shift.split(' ')[0].toLowerCase(),tags:tags.join(' '),
   d:String(r.description_snippet||''),df:String(r.description_full||''),q:String(r.qualifications||''),url:safeURL(r.apply_url),
-  posted:posted&&Number.isFinite(Date.parse(posted))?Math.max(0,(Date.parse(day)-Date.parse(posted))/86400000):Infinity,
+  posted:posted&&Number.isFinite(Date.parse(posted))?Math.max(0,(Date.parse(day)-Date.parse(posted))/86400000):Infinity,postedDate:posted||'',
   close:r.expires_at||'',expires:r.expires_at
  };
 }
@@ -97,13 +97,16 @@ function listingCredit(){
 }
 function realDetail(j){
  var link=j.url?'<a class="cta" href="'+esc(j.url)+'" target="_blank" rel="noopener">View full listing and apply ↗</a>':'Application link unavailable';
+ var company=j.ck?'<a href="../company/?key='+encodeURIComponent(j.ck)+'">'+esc(j.co)+'</a>':esc(j.co);
+ var applyBlock=j.src==='Direct employer'?(j.url?'<p>'+link+'</p>':'<p>You can apply on this site using the form below.</p>')+'<div id="onsiteApply"></div>':(j.url?'<p>'+link+'</p><p class="muted">You will apply on '+esc(j.src)+'\'s site.</p>':'<p>'+link+'</p>');
  var full=j.df&&j.df.trim()?j.df:'';var desc=full?esc(full):(j.d.length>=400&&!/[.!?…]$/.test(j.d.trim())?excerpt(j.d,j.d.length):esc(j.d));var descNote=full?'':'<p><em>The source listing shows only this much of the description.</em></p>';
  return '<section class="job-detail" style="overflow-wrap:anywhere">'+badge(j)+
- '<p><strong>'+esc(j.co)+'</strong> &middot; '+place(j)+(j.type?' &middot; '+esc(typeName(j.type)):'')+'</p><p class="pay">'+esc(j.pay)+'</p>'+
+ '<p><strong>'+company+'</strong> &middot; '+place(j)+(j.type?' &middot; '+esc(typeName(j.type)):'')+'</p><p class="pay">'+esc(j.pay)+'</p>'+
  (j.close?'<p>Listing expires '+esc(j.close)+'</p>':'')+
+ (j.postedDate?'<p>Posted '+esc(j.postedDate)+'</p>':'')+
  (desc?'<h2>Job overview</h2><p style="white-space:pre-line">'+desc+'</p>'+descNote:'')+
  (j.q&&j.q.length!==900?'<h2>Qualifications</h2><p style="white-space:pre-line">'+esc(j.q)+'</p>':'')+
- '<p>'+link+'</p>'+saveButton(j)+'</section>';
+ applyBlock+saveButton(j)+'</section>';
 }
 function showJobs(list,el){
  var box=document.getElementById(el);if(!box)return;

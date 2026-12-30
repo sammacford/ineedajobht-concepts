@@ -125,10 +125,40 @@ function renderSettings(){
   document.getElementById('setKeep').textContent = settings.keep_looking ? "On" : "Off";
   document.getElementById('setExcl').textContent = settings.excluded_companies.length ? settings.excluded_companies.join(", ") : "None";
 }
+function appendSaraLinkedText(container,text){
+  var value=String(text==null?'':text);
+  var pattern=/https?:\/\/[^\s<>"']+/gi;
+  var cursor=0, match;
+  while((match=pattern.exec(value))!==null){
+    var start=match.index, token=match[0], href=token;
+    while(href.length){
+      if(/[.,!?;:]$/.test(href)){ href=href.slice(0,-1); continue; }
+      var last=href.charAt(href.length-1);
+      var pairs={')':'(',']':'[','}':'{'};
+      if(Object.prototype.hasOwnProperty.call(pairs,last)){
+        var open=pairs[last];
+        var openCount=href.split(open).length-1, closeCount=href.split(last).length-1;
+        if(closeCount>openCount){ href=href.slice(0,-1); continue; }
+      }
+      break;
+    }
+    var parsed;
+    try{ parsed=new URL(href); }catch(e){ continue; }
+    if(parsed.protocol!=='http:'&&parsed.protocol!=='https:') continue;
+    if(start>cursor) container.appendChild(document.createTextNode(value.slice(cursor,start)));
+    var link=document.createElement('a');
+    link.href=parsed.href; link.target='_blank'; link.rel='noopener noreferrer';
+    link.textContent=href; link.style.overflowWrap='anywhere';
+    container.appendChild(link);
+    cursor=start+href.length;
+    pattern.lastIndex=cursor;
+  }
+  if(cursor<value.length) container.appendChild(document.createTextNode(value.slice(cursor)));
+}
 function bubble(role, text, key){ var k = key || (role + ':' + text); var kids = log.children; for (var i=0;i<kids.length;i++){ if(kids[i].dataset && kids[i].dataset.ijhtKey === k) return kids[i]; }
   var d = document.createElement('div'); d.dataset.ijhtKey = k; d.className = 'msg ' + (role==='user' ? 'me' : 'david');
   if(role!=='user'){ var w = document.createElement('span'); w.className='who'; w.textContent = settings.assistant_name; d.appendChild(w); }
-  d.appendChild(document.createTextNode(text));
+  if(role!=='user'){ appendSaraLinkedText(d, text); } else { d.appendChild(document.createTextNode(text)); }
   if(role!=='user'){
     /* Friend's play button: every David response carries a round play
        button in its lower-right corner — press to hear it, press again

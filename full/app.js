@@ -394,7 +394,8 @@ function setLiveCopy(){
 ['en','es'].forEach(function(lang){
  var es=lang==='es', n=new Set(JOBS.map(j=>j.c)).size;
  var lanes=n+(es?' categorías con vacantes.':' categories with openings.');
- var total=JOBS.length+(es?' vacantes':' openings');
+ var near=JOBS.filter(function(j){return j.mi>0&&j.mi<=50}).length;
+ var total=near+(es?' empleos a menos de 50 millas del centro de Houston':' jobs within 50 miles of downtown Houston');
  var none=es?'Sin resultados. Prueba con otros filtros.':'No matches. Clear your filters or try another search.';
  Object.assign(I18N[lang],{
   sourceNote:es?'Consulta los requisitos y solicita en el sitio de origen.':'Check eligibility and apply through the original listing.',

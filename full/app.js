@@ -127,7 +127,14 @@ function formatWeeklyRange(low,high){
  return low===high?formatWeeklyAmount(low)+'/week':formatWeeklyAmount(low)+'\u2013'+formatWeeklyAmount(high)+'/week';
 }
 function stripText(s){
- return String(s||'').replace(/```[A-Za-z]* ?/g,'').replace(/^ {2,}/,' ');
+ return String(s||'')
+  .replace(/```[A-Za-z]* ?/g,'')
+  .replace(/\*\*([^\r\n]+?)\*\*|__([^\r\n]+?)__/g,'$1$2')
+  .replace(/\*(?!\s)([^*\r\n]*?[^\s*])\*/g,'$1')
+  .replace(/(^|[^\p{L}\p{N}])_(?!\s)([^_\r\n]*?[^\s_])_(?![\p{L}\p{N}])/gu,'$1$2')
+  .replace(/^#+ +/gm,'')
+  .replace(/^\* /gm,'')
+  .replace(/^ {2,}/,' ');
 }
 function makeJob(r,day){
  var cats=CATS.find(function(pair){return pair.includes(r.category)});

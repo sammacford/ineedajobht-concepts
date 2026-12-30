@@ -16,7 +16,62 @@ function activeRow(r,day,now){
 function safeURL(raw){
  try{var u=new URL(raw);return /^(https|http):$/.test(u.protocol)&&!u.username&&!u.password?u.href:''}catch(e){return ''}
 }
-function shiftFromText(s){var t=' '+(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ')+' ';if(/\b(night shift|nights?|3rd shift|third shift|overnight|graveyard)\b/.test(t))return 'Night';if(/\b(evening shift|evenings?|2nd shift|second shift|swing shift)\b/.test(t))return 'Evening';if(/\b(day shift|daytime|1st shift|first shift)\b/.test(t))return 'Day';if(/\b(weekend shift|weekends?)\b/.test(t))return 'Weekend';if(/\b(flexible shift|flexible schedule|flexible hours|flexible working|flexible work)\b/.test(t))return 'Flexible';return '';}function makeJob(r,day){
+function shiftFromText(s){var t=' '+(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ')+' ';if(/\b(night shift|nights?|3rd shift|third shift|overnight|graveyard)\b/.test(t))return 'Night';if(/\b(evening shift|evenings?|2nd shift|second shift|swing shift)\b/.test(t))return 'Evening';if(/\b(day shift|daytime|1st shift|first shift)\b/.test(t))return 'Day';if(/\b(weekend shift|weekends?)\b/.test(t))return 'Weekend';if(/\b(flexible shift|flexible schedule|flexible hours|flexible working|flexible work)\b/.test(t))return 'Flexible';return '';}/* F1: closed job-type vocabulary + Houston-area allowlist.
+   Raw feed strings never reach a filter. Priority order = array order:
+   Internship > Contract > Temporary > Part-time > Full-time. */
+var JOB_TYPES=['Full-time','Part-time','Contract','Temporary','Internship'];
+var JOB_TYPE_RULES=[
+ ['Internship',/\b(intern|internship|co-?op)\b/i],
+ ['Contract',  /\b(contract|contractor|contract-to-hire|c2c|corp-to-corp|1099|freelanc\w*)\b/i],
+ ['Temporary', /\b(temporary|temp|seasonal|fixed-term|term-limited|interim|locums?)\b/i],
+ ['Part-time', /\b(part[\s-]?time|per\s+diem|prn)\b/i],
+ ['Full-time', /\bfull[\s-]?time\b/i]
+];
+function normalizeJobType(raw){
+  if(raw==null)return null;
+  var s=String(raw).trim();
+  if(!s)return null;
+  if(/^ft$/i.test(s))return 'Full-time';
+  if(/^pt$/i.test(s))return 'Part-time';
+  s=s.replace(/\b(not|no longer|non)[\s-]+(a\s+)?(full[\s-]?time|part[\s-]?time|contract|temporary|internship)\b/gi,' ');
+  for(var i=0;i<JOB_TYPE_RULES.length;i++)
+    if(JOB_TYPE_RULES[i][1].test(s))return JOB_TYPE_RULES[i][0];
+  return null; /* schedule sentences / shift prose / no signal */
+}
+var HOUSTON_AREAS=['Downtown Houston','East End Houston','Medical Center',
+ 'Galleria / Uptown','Energy Corridor','Houston','Katy','Cypress','Spring',
+ 'Humble','Kingwood','Atascocita','Tomball','Conroe','The Woodlands','Magnolia',
+ 'Pasadena','Baytown','Channelview','Deer Park','La Porte','Galena Park',
+ 'Jacinto City','South Houston','Pearland','Friendswood','League City',
+ 'Clear Lake','Webster','Seabrook','Kemah','Dickinson','Texas City','Galveston',
+ 'La Marque','Santa Fe','Alvin','Angleton','Lake Jackson','Sugar Land',
+ 'Missouri City','Stafford','Richmond','Rosenberg','Fulshear','Bellaire',
+ 'West University Place','Jersey Village','Hedwig Village','Memorial',
+ 'Heights','Montrose','Midtown','Alief','Sharpstown','Gulfton','Aldine',
+ 'Greenspoint','Willowbrook','Hockley','Waller','Brookshire','Sealy',
+ 'Dayton','Liberty','Cleveland','New Caney','Porter','Splendora','Willis',
+ 'Montgomery','Manvel','Fresno','Sienna','Rosharon','Needville','Anahuac',
+ 'Mont Belvieu','Highlands','Crosby','Huffman','Spring Branch'];
+var AREA_ALIASES={'downtown':'Downtown Houston','east end':'East End Houston',
+ 'galleria':'Galleria / Uptown','uptown':'Galleria / Uptown',
+ 'sugarland':'Sugar Land','laporte':'La Porte','the heights':'Heights',
+ 'sienna plantation':'Sienna','clear lake city':'Clear Lake',
+ 'woodlands':'The Woodlands'};
+var AREA_DENY=/\b(usps|official|mine|west texas|east texas|north texas|south texas|central texas|texas|harris county|fort bend county|montgomery county|galveston county|brazoria county|liberty county|chambers county|waller county|inc|llc|corp|company|remote|anywhere)\b/i;
+function normalizeArea(raw){
+  if(raw==null)return null;
+  var s=String(raw).split(',')[0].trim()
+        .replace(/\s+(tx|texas)$/i,'').replace(/\s+/g,' ');
+  var key=s.toLowerCase();
+  if(AREA_ALIASES[key])return AREA_ALIASES[key];
+  for(var i=0;i<HOUSTON_AREAS.length;i++)
+    if(HOUSTON_AREAS[i].toLowerCase()===key)return HOUSTON_AREAS[i];
+  if(s.length<3||s.length>30||s.split(' ').length>4)return null;
+  if(!/^[A-Za-z][A-Za-z'’ -]*$/.test(s))return null;
+  if(AREA_DENY.test(s))return null;
+  return null; /* not a known Houston-area place: creates no filter option */
+}
+function makeJob(r,day){
  var cats=CATS.find(function(pair){return pair.includes(r.category)});
  var source={usajobs:'USAJobs',adzuna:'Adzuna',direct:'Direct employer',employer:'Direct employer'}[r.source];
  if(!source || typeof source!=='string'||!Number.isSafeInteger(r.id))throw Error('Unknown listing source');
@@ -29,11 +84,11 @@ function shiftFromText(s){var t=' '+(s||'').toLowerCase().replace(/[^a-z0-9]+/g,
  var shift=tags.find(function(tag){return /^(day|night|evening|weekend|flexible)( shift)?$/i.test(tag)})||shiftFromText((r.title||'')+' '+(r.description_snippet||'')+' '+(r.qualifications||''))||'';
  return {
   id:legacy?r.site_id:'row-'+r.id,src:source,t:String(r.title||''),co:String(r.company||''),ck:String(r.company_key||''),
-  c:cats?cats[0]:String(r.category||'Other'),a:locationText,loc:locationText,
+  c:cats?cats[0]:String(r.category||'Other'),a:normalizeArea(locationText)||'',loc:locationText,
   mi:Number(r.distance_mi)>0?Number(r.distance_mi):null,
   pay:pay==null||!String(pay).trim()?'Pay not listed':String(pay),
   low:pay&&rate?Number(r.pay_min||0)/rate:0,high:pay&&rate?Number(r.pay_max||r.pay_min||0)/rate:0,
-  type:String(r.job_type||''),shift:shift,sh:shift.split(' ')[0].toLowerCase(),tags:tags.join(' '),
+  type:normalizeJobType(r.job_type)||'',shift:shift,sh:shift.split(' ')[0].toLowerCase(),tags:tags.join(' '),
   d:String(r.description_snippet||''),df:String(r.description_full||''),q:String(r.qualifications||''),url:safeURL(r.apply_url),
   posted:posted&&Number.isFinite(Date.parse(posted))?Math.max(0,(Date.parse(day)-Date.parse(posted))/86400000):Infinity,postedDate:posted||'',
   close:r.expires_at||'',expires:r.expires_at
@@ -192,8 +247,8 @@ shiftOpts=function(){return '<option value="">'+t('shiftAny')+'</option><option 
 sortOpts=function(){return '<option value="newest">'+t('sortNew')+'</option><option value="pay">'+t('sortPay')+'</option><option value="close">'+t('sortClose')+'</option>';};
 filterSelects=function(){return '<select id="pay" aria-label="Minimum pay">'+payOpts()+'</select><span style="font-size:13px;color:#5a6470">'+t('payNote')+'</span><select id="posted" aria-label="Date posted">'+postedOpts()+'</select><select id="ftype" aria-label="Job type">'+ftypeOpts()+'</select><select id="sort" aria-label="Sort order">'+sortOpts()+'</select> <label style="font-size:14px;white-space:nowrap"><input type="checkbox" id="nocar"> '+t('nocar')+'</label> <label style="font-size:14px;white-space:nowrap"><input type="checkbox" id="remote"> '+t('remote')+'</label>';};
 postedOpts=function(){return '<option value="">'+t('postedAny')+'</option><option value="0">'+t('postedToday')+'</option><option value="7">'+t('posted7')+'</option><option value="30">'+t('posted30')+'</option>';};
-ftypeOpts=function(){var seen={};var vals=[];JOBS.forEach(function(j){if(j.type&&!seen[j.type]){seen[j.type]=1;vals.push(j.type);}});vals.sort();var h='<option value="">'+t('ftypeAny')+'</option>';vals.forEach(function(v){h+='<option value="'+esc(v)+'">'+esc(v)+'</option>';});return h;};
-var SYN={crew:["crew","team"],team:["team","crew"],server:["server","waiter","waitress","waitstaff"],waiter:["waiter","server"],waitress:["waitress","server"],waitstaff:["waitstaff","server"],forklift:["forklift","lift truck"],warehouse:["warehouse","distribution","fulfillment"],distribution:["distribution","warehouse"],fulfillment:["fulfillment","warehouse"],cook:["cook","chef"],chef:["chef","cook"],driver:["driver","driving"]};function stemVar(a){if(a.length<=3)return a+"s";if(a.slice(-2)==="ss")return a+"es";if(a.slice(-1)==="s")return a.slice(0,-1);return a+"s";}function tokHit(hay,t){var alts=SYN[t]?SYN[t].slice():[t];var all=alts.slice();for(var i=0;i<alts.length;i++){var s=stemVar(alts[i]);if(all.indexOf(s)<0)all.push(s);}for(var k=0;k<all.length;k++){if(hay.indexOf(" "+all[k]+" ")>=0)return true;}return false;}filterJobs=function(q,cat,area,maxMi,payMin,postedMax,ftype){function norm(s){return String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').replace(/\s+/g,' ').trim();}function canonLoc(s){return norm(String(s||'').split(',')[0]);}var toks=norm(q).split(' ').filter(function(t){return t.length>1;});var noCar=false;var nc=document.getElementById('nocar');if(nc)noCar=nc.checked;var remote=false;var rm=document.getElementById('remote');if(rm)remote=rm.checked;var areaC=canonLoc(area);return JOBS.filter(function(j){var hay=' '+norm(j.t+' '+j.co+' '+j.c+' '+canonLoc(j.loc||j.a))+' ';var okQ=!toks.length||toks.every(function(t){return tokHit(hay,t);});var okC=!cat||j.c===cat;var okA=!area||canonLoc(j.loc||j.a)===areaC;var okM=maxMi===null||maxMi===undefined||(j.mi>0&&j.mi<=maxMi);var okP=!payMin||payLow(j)>=payMin;var okD=postedMax===null||postedMax===undefined||j.posted<=postedMax;var okT=!ftype||j.type===ftype;var okN=!noCar||(j.mi>0&&COMMUTE[j.a]&&COMMUTE[j.a].t===1)||j.c==='Work From Home';var okR=!remote||j.c==='Work From Home'||/remote|work from home/i.test(j.loc||'');return okQ&&okC&&okA&&okM&&okP&&okD&&okT&&okN&&okR})};
+ftypeOpts=function(){var seen={};JOBS.forEach(function(j){var v=normalizeJobType(j.type);if(v)seen[v]=1;});var h='<option value="">'+t('ftypeAny')+'</option>';JOB_TYPES.forEach(function(v){if(seen[v])h+='<option value="'+esc(v)+'">'+esc(v)+'</option>';});return h;};
+var SYN={crew:["crew","team"],team:["team","crew"],server:["server","waiter","waitress","waitstaff"],waiter:["waiter","server"],waitress:["waitress","server"],waitstaff:["waitstaff","server"],forklift:["forklift","lift truck"],warehouse:["warehouse","distribution","fulfillment"],distribution:["distribution","warehouse"],fulfillment:["fulfillment","warehouse"],cook:["cook","chef"],chef:["chef","cook"],driver:["driver","driving"]};function stemVar(a){if(a.length<=3)return a+"s";if(a.slice(-2)==="ss")return a+"es";if(a.slice(-1)==="s")return a.slice(0,-1);return a+"s";}function tokHit(hay,t){var alts=SYN[t]?SYN[t].slice():[t];var all=alts.slice();for(var i=0;i<alts.length;i++){var s=stemVar(alts[i]);if(all.indexOf(s)<0)all.push(s);}for(var k=0;k<all.length;k++){if(hay.indexOf(" "+all[k]+" ")>=0)return true;}return false;}filterJobs=function(q,cat,area,maxMi,payMin,postedMax,ftype){function norm(s){return String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').replace(/\s+/g,' ').trim();}function canonLoc(s){return norm(String(s||'').split(',')[0]);}var toks=norm(q).split(' ').filter(function(t){return t.length>1;});var noCar=false;var nc=document.getElementById('nocar');if(nc)noCar=nc.checked;var remote=false;var rm=document.getElementById('remote');if(rm)remote=rm.checked;var areaC=area?(normalizeArea(area)||''):'';var ftypeC=normalizeJobType(ftype);return JOBS.filter(function(j){var hay=' '+norm(j.t+' '+j.co+' '+j.c+' '+canonLoc(j.loc||j.a))+' ';var okQ=!toks.length||toks.every(function(t){return tokHit(hay,t);});var okC=!cat||j.c===cat;var okA=!areaC||normalizeArea(j.loc||j.a)===areaC;var okM=maxMi===null||maxMi===undefined||(j.mi>0&&j.mi<=maxMi);var okP=!payMin||payLow(j)>=payMin;var okD=postedMax===null||postedMax===undefined||j.posted<=postedMax;var okT=!ftypeC||normalizeJobType(j.type)===ftypeC;var okN=!noCar||(j.mi>0&&COMMUTE[j.a]&&COMMUTE[j.a].t===1)||j.c==='Work From Home';var okR=!remote||j.c==='Work From Home'||/remote|work from home/i.test(j.loc||'');return okQ&&okC&&okA&&okM&&okP&&okD&&okT&&okN&&okR})};
 jobCard=function(j){
  var x=j.d||'';
  return '<article class="job" style="overflow-wrap:anywhere">'+badge(j)+
@@ -402,17 +457,17 @@ function initLiveFilters(){
  bar.querySelectorAll('select,input').forEach(x=>{x.style.maxWidth='100%';x.style.minWidth='0'});
  var area=el(prefix+'area'),dist=el(prefix+'dist'),input=el(prefix+'q'),cat=el('fcat');
  area.add(new Option(t('allAreas'),''));
- Array.from(new Set(JOBS.map(function(j){return String(j.loc||'').split(',')[0].trim();}).filter(Boolean))).sort().forEach(function(a){area.add(new Option(a,a));});
+ Array.from(new Set(JOBS.map(function(j){return normalizeArea(j.loc||j.a);}).filter(Boolean))).sort().forEach(function(a){area.add(new Option(a,a));});
  if(cat){
   cat.add(new Option(t('allCat'),''));
   Array.from(new Set(JOBS.map(j=>j.c))).sort().forEach(c=>cat.add(new Option(catName(c),c)));
   if(q.has('category'))cat.value=q.get('category');
  }
- if(q.has('area'))area.value=q.get('area');
+ if(q.has('area'))area.value=normalizeArea(q.get('area'))||'';
  if(q.has('dist'))dist.value=q.get('dist');
  if(q.has('q')&&!input.value)input.value=q.get('q');
 if(q.has('posted'))el('posted').value=q.get('posted');
-if(q.has('ftype'))el('ftype').value=q.get('ftype');
+if(q.has('ftype'))el('ftype').value=normalizeJobType(q.get('ftype'))||'';
 if(q.has('remote'))el('remote').checked=true;
  function run(){
   var rows=filterJobs(input.value,category||(cat&&cat.value),area.value,dist.value?+dist.value:null,+el('pay').value,el('posted').value?+el('posted').value:null,el('ftype').value);

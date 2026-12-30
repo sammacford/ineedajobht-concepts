@@ -297,7 +297,7 @@ for(var copy of [I18N.en,I18N.es]){
  copy.heroCount=copy.todayLede=copy.laneSub=copy.laneSubH=copy.lede='';
  copy.browseAllN=copy.jobs;
 }
-function dedupeJobs(list){var seen={};var out=[];function norm(s){return String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').replace(/\s+/g,' ').trim();}for(var i=0;i<list.length;i++){var j=list[i];var key=norm(j.co)+'|'+norm(j.t)+'|'+norm(String(j.loc||j.a).split(',')[0])+'|'+(j.sh||'');if(seen[key])continue;seen[key]=1;out.push(j);}return out;}function mountLiveBoard(){
+function dedupeJobs(list){var best={};var order=[];function norm(s){return String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').replace(/\s+/g,' ').trim();}function age(j){return (typeof j.posted==="number"&&isFinite(j.posted))?j.posted:Infinity;}for(var i=0;i<list.length;i++){var j=list[i];var key=norm(j.co)+'|'+norm(j.t)+'|'+norm(String(j.loc||j.a).split(',')[0])+'|'+(j.sh||'');var prev=best[key];if(!prev){best[key]=j;order.push(key);}else if(age(j)<age(prev)){best[key]=j;}}var out=[];for(var k=0;k<order.length;k++)out.push(best[order[k]]);return out;}function mountLiveBoard(){
  var el=id=>document.getElementById(id);
  var detail=el('jobDetail'), saved=el('savedList'), panel=detail||saved||el('jobList');
  if(!panel)return;

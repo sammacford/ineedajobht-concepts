@@ -297,7 +297,7 @@ for(var copy of [I18N.en,I18N.es]){
  copy.heroCount=copy.todayLede=copy.laneSub=copy.laneSubH=copy.lede='';
  copy.browseAllN=copy.jobs;
 }
-function dedupeJobs(list){var best={};var order=[];function norm(s){return String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').replace(/\s+/g,' ').trim();}function age(j){return (typeof j.posted==="number"&&isFinite(j.posted))?j.posted:Infinity;}for(var i=0;i<list.length;i++){var j=list[i];var key=norm(j.co)+'|'+norm(j.t)+'|'+norm(String(j.loc||j.a).split(',')[0])+'|'+(j.sh||'');var prev=best[key];if(!prev){best[key]=j;order.push(key);}else if(age(j)<age(prev)){best[key]=j;}}var out=[];for(var k=0;k<order.length;k++)out.push(best[order[k]]);return out;}function mountLiveBoard(){
+function diversifyJobs(list){var groups={};var order=[];function norm(s){return String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').replace(/\s+/g,' ').trim();}list.forEach(function(j){var k=norm(j.co||'');if(!groups[k]){groups[k]=[];order.push(k);}groups[k].push(j);});var out=[],i=0,more=true;while(more){more=false;for(var e=0;e<order.length;e++){var g=groups[order[e]];if(i<g.length){out.push(g[i]);more=true;}}i++;}return out;}function dedupeJobs(list){var best={};var order=[];function norm(s){return String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').replace(/\s+/g,' ').trim();}function age(j){return (typeof j.posted==="number"&&isFinite(j.posted))?j.posted:Infinity;}for(var i=0;i<list.length;i++){var j=list[i];var key=norm(j.co)+'|'+norm(j.t)+'|'+norm(String(j.loc||j.a).split(',')[0])+'|'+(j.sh||'');var prev=best[key];if(!prev){best[key]=j;order.push(key);}else if(age(j)<age(prev)){best[key]=j;}}var out=[];for(var k=0;k<order.length;k++)out.push(best[order[k]]);return out;}function mountLiveBoard(){
  var el=id=>document.getElementById(id);
  var detail=el('jobDetail'), saved=el('savedList'), panel=detail||saved||el('jobList');
  if(!panel)return;
@@ -412,7 +412,7 @@ function initLiveFilters(){
 if(q.has('shift'))el('shift').value=q.get('shift');
  function run(){
   var rows=filterJobs(input.value,category||(cat&&cat.value),area.value,dist.value?+dist.value:null,+el('pay').value,el('shift').value);
-  showJobs(sortJobs(rows,el('sort').value),'jobList');
+  showJobs(diversifyJobs(sortJobs(rows,el('sort').value)),'jobList');
  }
  bar.addEventListener('input',run);
  bar.addEventListener('change',function(e){if(e.target.tagName==='SELECT')run()});

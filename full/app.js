@@ -159,10 +159,9 @@ function makeJob(r,day){
  else if(weeklyRate){displayPay=formatWeeklyRange(weeklyRate.low,weeklyRate.high);}
  else if(r.pay_period==='hr'){displayPay=String(pay);}
  else if(r.pay_period==='yr'&&titleRate){displayPay=formatHourlyRange(titleRate.low,titleRate.high);}
- else if(r.pay_period==='yr'&&Number(r.pay_min||0)>0&&annualHigh>0&&(isPartTime||(convertedHigh>0&&convertedHigh<=75&&!isFullTime))){displayPay=formatHourlyRange(convertedLow,convertedHigh);}
- else if(r.pay_period==='yr'&&convertedHigh>75&&HOURLY_LANES[String(r.category||'')]){displayPay='Pay not listed';payGuarded=true;}
- else if(r.pay_period==='yr'&&convertedHigh>75&&!titleRate&&HOURLY_TITLE.test(String(r.title||''))&&!/nurse practitioner/i.test(String(r.title||''))){displayPay='Pay not listed';payGuarded=true;}
  else{displayPay=String(pay);}
+ if(pay!=null&&String(pay).trim()&&!weeklyRate&&!titleRate&&r.pay_period==='yr'&&convertedHigh>75&&!isPartTime&&HOURLY_LANES[String(r.category||'')]){payGuarded=true;}
+ else if(pay!=null&&String(pay).trim()&&!weeklyRate&&!titleRate&&r.pay_period==='yr'&&convertedHigh>75&&!isPartTime&&HOURLY_TITLE.test(String(r.title||''))&&!/nurse practitioner/i.test(String(r.title||''))){payGuarded=true;}
  var tags=Array.isArray(r.tags)?r.tags:[];
  var shift=tags.find(function(tag){return /^(day|night|evening|weekend|flexible)( shift)?$/i.test(tag)})||shiftFromText((r.title||'')+' '+(r.description_snippet||'')+' '+(r.qualifications||''))||'';
  return {

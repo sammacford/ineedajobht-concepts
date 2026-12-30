@@ -3,7 +3,37 @@ var P=location.pathname.split('/').filter(Boolean);var FI=P.indexOf('full');var 
  if(!m)return [0,0];
  var k=m[3]==='yr'?2080:1;
  return [+m[1]/k,+(m[2]||m[1])/k];
-}function payLow(j){return j.low}function payHigh(j){return j.high}function byNewest(a,b){return a.posted-b.posted||payHigh(b)-payHigh(a)}function sortJobs(list,mode){var l=list.slice();if(mode==='pay')l.sort(function(a,b){return payHigh(b)-payHigh(a)||a.posted-b.posted});else if(mode==='close')l.sort(function(a,b){return (a.mi>0?a.mi:Infinity)-(b.mi>0?b.mi:Infinity)||a.posted-b.posted});else l.sort(byNewest);return l}function postedLabel(j){if(j.posted===0)return 'Posted today';if(j.posted===1)return 'Posted 1 day ago';return 'Posted '+j.posted+' days ago'}var JOBS=[];
+}function payLow(j){return j.low}function payHigh(j){return j.high}function byNewest(a,b){return a.posted-b.posted||payHigh(b)-payHigh(a)}function sortJobs(list,mode){var l=list.slice();if(mode==='pay')l.sort(function(a,b){return payHigh(b)-payHigh(a)||a.posted-b.posted});else if(mode==='close')l.sort(function(a,b){return (a.mi>0?a.mi:Infinity)-(b.mi>0?b.mi:Infinity)||a.posted-b.posted});else l.sort(byNewest);return l}function rankJobs(list,q,mode){
+ function norm(s){return String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').replace(/\s+/g,' ').trim();}
+ function canonLoc(s){return norm(String(s||'').split(',')[0]);}
+ var phrase=norm(q);
+ var toks=phrase.split(' ').filter(function(t){return t.length>1;});
+ if(!toks.length)return sortJobs(list,mode);
+ function scoreJob(j){
+  var title=' '+norm(j.t)+' ';
+  var category=' '+norm(j.c)+' ';
+  var company=' '+norm(j.co)+' ';
+  var area=' '+norm(canonLoc(j.loc||j.a))+' ';
+  var titleHits=0,categoryHits=0,companyHits=0,areaHits=0;
+  toks.forEach(function(t){
+   if(tokHit(title,t))titleHits++;
+   if(tokHit(category,t))categoryHits++;
+   if(tokHit(company,t))companyHits++;
+   if(tokHit(area,t))areaHits++;
+  });
+  var allTitle=titleHits===toks.length?1:0;
+  var exactPhrase=(allTitle&&toks.length>=2&&title.indexOf(' '+phrase+' ')!==-1)?1:0;
+  return [allTitle,exactPhrase,titleHits,categoryHits,companyHits,areaHits];
+ }
+ var ordered=sortJobs(list,mode);
+ var ranked=ordered.map(function(j,i){return {job:j,score:scoreJob(j),position:i};});
+ ranked.sort(function(a,b){
+  for(var i=0;i<a.score.length;i++){var diff=b.score[i]-a.score[i];if(diff)return diff;}
+  return a.position-b.position;
+ });
+ return ranked.map(function(r){return r.job;});
+}
+function postedLabel(j){if(j.posted===0)return 'Posted today';if(j.posted===1)return 'Posted 1 day ago';return 'Posted '+j.posted+' days ago'}var JOBS=[];
 const JOBS_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNyenJ6a3B1aWxqYnB6eGNwdmt1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgyMTQyMzIsImV4cCI6MjExMzc5MDIzMn0.SwfCMYLl7FT5XVzII17bL4eyTMoyLUxPCROqilXS-_g";
 const JOBS_ENDPOINT = "https://srzrzkpuiljbpzxcpvku.supabase.co/rest/v1/jobs";
 const JOB_COLUMNS = "id,site_id,source,status,title,company,company_key,location_text,distance_mi,category,tags,pay_min,pay_max,pay_period,pay_text_raw,pay_is_estimate,description_snippet,apply_url,posted_at,expires_at,job_type";
@@ -471,7 +501,7 @@ if(q.has('ftype'))el('ftype').value=normalizeJobType(q.get('ftype'))||'';
 if(q.has('remote'))el('remote').checked=true;
  function run(){
   var rows=filterJobs(input.value,category||(cat&&cat.value),area.value,dist.value?+dist.value:null,+el('pay').value,el('posted').value?+el('posted').value:null,el('ftype').value);
-  showJobs(diversifyJobs(sortJobs(rows,el('sort').value)),'jobList');
+  showJobs(diversifyJobs(rankJobs(rows,input.value,el('sort').value)),'jobList');
  }
  bar.addEventListener('input',run);
  bar.addEventListener('change',function(e){if(e.target.tagName==='SELECT')run()});

@@ -36,7 +36,7 @@ var P=location.pathname.split('/').filter(Boolean);var FI=P.indexOf('full');var 
 function postedLabel(j){if(j.posted===0)return 'Posted today';if(j.posted===1)return 'Posted 1 day ago';return 'Posted '+j.posted+' days ago'}var JOBS=[];
 const JOBS_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNyenJ6a3B1aWxqYnB6eGNwdmt1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgyMTQyMzIsImV4cCI6MjExMzc5MDIzMn0.SwfCMYLl7FT5XVzII17bL4eyTMoyLUxPCROqilXS-_g";
 const JOBS_ENDPOINT = "https://srzrzkpuiljbpzxcpvku.supabase.co/rest/v1/jobs";
-const JOB_COLUMNS = "id,site_id,source,status,title,company,company_key,location_text,distance_mi,category,tags,pay_min,pay_max,pay_period,pay_text_raw,pay_is_estimate,description_snippet,apply_url,posted_at,expires_at,job_type";
+const JOB_COLUMNS = "id,site_id,source,status,title,company,company_key,location_text,distance_mi,category,tags,pay_min,pay_max,pay_period,pay_text_raw,pay_is_estimate,description_snippet,description_full,qualifications,apply_url,posted_at,expires_at,job_type";
 const houstonDate = new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Chicago',year:'numeric',month:'2-digit',day:'2-digit'});
 function activeRow(r,day,now){
  if(r.status!=='live')return false;
@@ -236,9 +236,9 @@ function realDetail(j){
  var link=j.url?'<a class="cta" href="'+esc(j.url)+'" target="_blank" rel="noopener">View full listing and apply ↗</a>':'Application link unavailable';
  var company=j.ck?'<a href="../company/?key='+encodeURIComponent(j.ck)+'">'+esc(j.co)+'</a>':esc(j.co);
  var applyBlock=j.src==='Direct employer'?(j.url?'<p>'+link+'</p>':'<p>You can apply on this site using the form below.</p>')+'<div id="onsiteApply"></div>':(j.url?'<p>'+link+'</p><p class="muted">You will apply on '+esc(j.src)+'\'s site.</p>':'<p>'+link+'</p>');
- var full=j.df&&j.df.trim()?j.df:'';var desc=full?esc(full):(j.d.length>=400&&!/[.!?…]$/.test(j.d.trim())?excerpt(j.d,j.d.length):esc(j.d));var descNote=full?'':'<p><em>The source listing shows only this much of the description.</em></p>';
+ var full=j.df&&j.df.trim()?j.df:'';var desc=full?esc(full):esc(j.d);var descNote=full?'':'<p><em>The source listing shows only this much of the description.</em></p>';
  return '<section class="job-detail" style="overflow-wrap:anywhere">'+badge(j)+
- '<p><strong>'+company+'</strong> &middot; '+place(j)+(j.type?' &middot; '+esc(typeName(j.type)):'')+'</p><p class="pay">'+esc(j.pay)+'</p>'+
+ '<p>'+metaLine(['<strong>'+company+'</strong>',place(j),j.type?esc(typeName(j.type)):''])+'</p><p class="pay">'+esc(j.pay)+'</p>'+
  (j.close?'<p>Listing expires '+esc(j.close)+'</p>':'')+
  (j.postedDate?'<p>Posted '+esc(j.postedDate)+'</p>':'')+
  (desc?'<h2>Job overview</h2><p style="white-space:pre-line">'+desc+'</p>'+descNote:'')+
@@ -265,6 +265,7 @@ function showJobs(list,el){
  append();
 }
 function esc(x){return String(x||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function metaLine(segments){return segments.filter(function(s){return s&&String(s).trim();}).join(' &middot; ');}
 function place(j){return esc(j.mi>0?j.a:(j.loc||j.a))+(j.mi>0?' &middot; '+j.mi+' '+t('miFrom'):'')}
 function excerpt(x,n){
  var v=x.trim().slice(0,n).replace(/\s+\S*$/,'').trim();
@@ -335,7 +336,7 @@ jobCard=function(j){
  var x=j.d||'';
  return '<article class="job" style="overflow-wrap:anywhere">'+badge(j)+
  '<h3><a href="'+ROOT+'job/?id='+j.id+'">'+esc(j.t)+'</a></h3>'+
- '<p class="meta">'+esc(j.co)+' &middot; '+place(j)+' &middot; '+esc(typeName(j.type))+(j.shift?' &middot; '+esc(shiftName(j.shift)):'')+'</p>'+
+ '<p class="meta">'+metaLine([esc(j.co),place(j),esc(typeName(j.type)),j.shift?esc(shiftName(j.shift)):''])+'</p>'+
  '<p class="pay">'+esc(j.pay)+'</p><p class="posted">'+postedLabel(j)+'</p><p>'+(x.length>215?excerpt(x,215):esc(x))+'</p>'+
  (j.mi>0?'<p class="commute">'+commuteNote(j.a,j.c)+'</p>':'')+saveButton(j)+'</article>';
 };

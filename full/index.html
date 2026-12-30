@@ -76,7 +76,7 @@
 <img src='https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&w=1200&q=80' alt='A woman engineer at work' loading='lazy'>
 <img src='https://images.unsplash.com/photo-1600880292203-757bb62b4baf?auto=format&fit=crop&w=1200&q=80' alt='Two colleagues shaking hands' loading='lazy'>
 </div>
-<p><a class='btn' href='jobs/'>Browse all <span id='jobsTotal'>…</span> jobs</a></p>
+<p><a class='btn' href='jobs/'>Browse all jobs</a></p>
 </div></section>
 <section class='band cream'><div>
 <h2>Simple pricing.</h2>
@@ -99,17 +99,11 @@
 <div id='ftr'></div><script src='app.js?v=50'></script><script src='saved/saved-sync.js'></script><script>
 (function(){
   try {
-    var hero = document.getElementById('heroCountLive');
     var list = document.getElementById('jobList');
-    if (!hero && !list) return;
+    if (!list) return;
     var KEY = (typeof JOBS_ANON_KEY !== 'undefined') ? JOBS_ANON_KEY : '';
     var EP = (typeof JOBS_ENDPOINT !== 'undefined') ? JOBS_ENDPOINT : 'https://srzrzkpuiljbpzxcpvku.supabase.co/rest/v1/jobs';
     function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
-    if (hero && KEY) {
-      fetch(EP + '?status=eq.live&select=id&limit=0', {headers:{apikey:KEY, Prefer:'count=exact'}})
-        .then(function(r){ var cr = r.headers.get('content-range') || ''; var total = cr.split('/').pop(); if (total && hero) hero.textContent = Number(total).toLocaleString('en-US') + ' jobs in Houston — updated today'; })
-        .catch(function(){});
-    }
     if (list && !list.children.length && KEY) {
       fetch(EP + '?status=eq.live&select=id,site_id,title,company,location_text,pay_text_raw,apply_url&order=posted_at.desc.nullslast&limit=6', {headers:{apikey:KEY}})
         .then(function(r){ return r.json(); })
@@ -131,12 +125,12 @@
     var EP = (typeof JOBS_ENDPOINT !== 'undefined') ? JOBS_ENDPOINT : 'https://srzrzkpuiljbpzxcpvku.supabase.co/rest/v1/jobs';
     if (!KEY) return;
     function fetchCount(q){
-      return fetch(EP + '?status=eq.live&select=id&limit=0' + q, {headers:{apikey:KEY, Prefer:'count=exact'}})
+      var today = new Intl.DateTimeFormat('en-CA', {timeZone:'America/Chicago', year:'numeric', month:'2-digit', day:'2-digit'}).format(new Date());
+      return fetch(EP + '?status=eq.live' + q + '&select=id&limit=0&or=(expires_at.is.null,expires_at.gte.' + today + ')', {headers:{apikey:KEY, Prefer:'count=exact'}})
         .then(function(r){ var cr = r.headers.get('content-range') || ''; var total = cr.split('/').pop(); return total ? Number(total) : null; })
         .catch(function(){ return null; });
     }
     function setText(el, n){ if (el && n !== null) el.textContent = Number(n).toLocaleString('en-US'); }
-    fetchCount('').then(function(n){ setText(document.getElementById('jobsTotal'), n); });
     var lanes = document.querySelectorAll('[data-lane-count]');
     lanes.forEach(function(el){
       var cat = el.getAttribute('data-lane-count');

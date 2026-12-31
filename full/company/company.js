@@ -85,10 +85,40 @@
             return "";
           }
         }
+        function dedupeRows(rows) {
+          var byArea = {};
+          var order = [];
+          rows.forEach(function (row, idx) {
+            var job = window.makeJob(row, todayISO) || {};
+            var area = job.a ? String(job.a).trim() : "";
+            var key = area ? "area:" + area.toLowerCase() : "row:" + (job.id != null ? job.id : idx);
+            var mi = parseFloat(job.mi);
+            if (!isFinite(mi)) mi = Infinity;
+            var postedAt = Date.parse(row.posted_at) || 0;
+            var cur = byArea[key];
+            if (!cur) { byArea[key] = { row: row, mi: mi, postedAt: postedAt }; order.push(key); }
+            else if (mi < cur.mi || (mi === cur.mi && postedAt > cur.postedAt)) { cur.row = row; cur.mi = mi; cur.postedAt = postedAt; }
+          });
+          return order.map(function (k) { return byArea[k].row; });
+        }
+        function variantRow(row) {
+          var j = window.makeJob(row, todayISO) || {};
+          var parts = [];
+          if (j.a) parts.push('<span class="variant-area">' + esc(String(j.a)) + "</span>");
+          if (j.mi != null && isFinite(Number(j.mi))) parts.push('<span class="variant-distance">' + esc(String(j.mi)) + " mi</span>");
+          if (typeof j.pay === "string" && j.pay.trim()) parts.push('<span class="variant-pay">' + esc(j.pay.trim()) + "</span>");
+          var posted = "";
+          if (typeof window.postedLabel === "function") { try { posted = window.postedLabel(j) || ""; } catch (e) { posted = ""; } }
+          if (posted) parts.push('<span class="variant-posted">' + esc(posted) + "</span>");
+          var id = j.id != null ? j.id : row.site_id;
+          parts.push('<a href="../job/?id=' + encodeURIComponent(id) + '">View job</a>');
+          return '<p class="variant-row">' + parts.join(" · ") + "</p>";
+        }
         jobsEl.innerHTML = groups.map(function (g) {
-          var locs = distinctAreas(g.rows);
-          var head = groups.length > 1 ? "<h2>" + esc(g.title) + "</h2>" + (locs.length > 1 ? "<p>" + locs.length + " locations</p>" : "") : "";
-          return head + g.rows.map(renderRow).join("");
+          var rows = dedupeRows(g.rows);
+          if (rows.length <= 1) return rows.map(renderRow).join("");
+          var head = "<h2>" + esc(g.title) + "</h2>" + "<p>" + rows.length + " locations</p>";
+          return head + rows.map(function (row) { return variantRow(row); }).join("");
         }).join("");
       })
       .catch(function () {

@@ -3,7 +3,12 @@ var P=location.pathname.split('/').filter(Boolean);var FI=P.indexOf('full');var 
  if(!m)return [0,0];
  var k=m[3]==='yr'?2080:1;
  return [+m[1]/k,+(m[2]||m[1])/k];
-}function payLow(j){return j.low}function payHigh(j){return j.high}function byNewest(a,b){return a.posted-b.posted||payHigh(b)-payHigh(a)}function sortJobs(list,mode){var l=list.slice();if(mode==='pay')l.sort(function(a,b){return payHigh(b)-payHigh(a)||a.posted-b.posted});else if(mode==='close')l.sort(function(a,b){return (a.mi>0?a.mi:Infinity)-(b.mi>0?b.mi:Infinity)||a.posted-b.posted});else l.sort(byNewest);return l}function rankJobs(list,q,mode){
+}function payLow(j){return j.low}function payHigh(j){return j.high}function byNewest(a,b){
+ var pa=Number.isFinite(a.posted)?a.posted:Infinity;
+ var pb=Number.isFinite(b.posted)?b.posted:Infinity;
+ if(pa!==pb)return pa-pb;
+ return 0;
+}function sortJobs(list,mode){var l=list.slice();if(mode==='pay')l.sort(function(a,b){return payHigh(b)-payHigh(a)||a.posted-b.posted});else if(mode==='close')l.sort(function(a,b){return (a.mi>0?a.mi:Infinity)-(b.mi>0?b.mi:Infinity)||byNewest(a,b)});else l.sort(byNewest);return l}function rankJobs(list,q,mode){
  function norm(s){return String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').replace(/\s+/g,' ').trim();}
  function canonLoc(s){return norm(String(s||'').split(',')[0]);}
  var phrase=norm(q);
@@ -25,7 +30,7 @@ var P=location.pathname.split('/').filter(Boolean);var FI=P.indexOf('full');var 
   var exactPhrase=(allTitle&&toks.length>=2&&title.indexOf(' '+phrase+' ')!==-1)?1:0;
   return [allTitle,exactPhrase,titleHits,categoryHits,companyHits,areaHits];
  }
- var ordered=sortJobs(list,mode);
+ var ordered=list.slice().sort(byNewest);
  var ranked=ordered.map(function(j,i){return {job:j,score:scoreJob(j),position:i};});
  ranked.sort(function(a,b){
   for(var i=0;i<a.score.length;i++){var diff=b.score[i]-a.score[i];if(diff)return diff;}

@@ -171,14 +171,22 @@ function makeJob(r,day){
  var annualHigh=Number(r.pay_max||r.pay_min||0);
  var convertedHigh=r.pay_period==='yr'&&annualHigh>0?annualHigh/2080:0;
  var convertedLow=r.pay_period==='yr'&&Number(r.pay_min||0)>0?Number(r.pay_min)/2080:0;
+ var h=Number(r.pay_min||0)/2080;
+ var isConversion=source==='Adzuna'&&
+   r.pay_period==='yr'&&
+   r.pay_is_estimate!==true&&
+   pay!=null&&String(pay).trim()!==''&&
+   h>0&&Math.abs(h-Math.round(h*100)/100)<1e-9;
  var displayPay;
  var payGuarded=false;
  if(pay==null||!String(pay).trim()){displayPay='Pay not listed';}
  else if(weeklyRate){displayPay=formatWeeklyRange(weeklyRate.low,weeklyRate.high);}
  else if(r.pay_period==='hr'){displayPay=String(pay);}
  else if(r.pay_period==='yr'&&titleRate){displayPay=formatHourlyRange(titleRate.low,titleRate.high);}
+ else if(isConversion){displayPay='Pay not listed';}
  else{displayPay=String(pay);}
- if(pay!=null&&String(pay).trim()&&!weeklyRate&&!titleRate&&r.pay_period==='yr'&&convertedHigh>75&&!isPartTime&&HOURLY_LANES[String(r.category||'')]){payGuarded=true;}
+ if(isConversion){payGuarded=true;}
+ else if(pay!=null&&String(pay).trim()&&!weeklyRate&&!titleRate&&r.pay_period==='yr'&&convertedHigh>75&&!isPartTime&&HOURLY_LANES[String(r.category||'')]){payGuarded=true;}
  else if(pay!=null&&String(pay).trim()&&!weeklyRate&&!titleRate&&r.pay_period==='yr'&&convertedHigh>75&&!isPartTime&&HOURLY_TITLE.test(String(r.title||''))&&!/nurse practitioner/i.test(String(r.title||''))){payGuarded=true;}
  var tags=Array.isArray(r.tags)?r.tags:[];
  var shift=tags.find(function(tag){return /^(day|night|evening|weekend|flexible)( shift)?$/i.test(tag)})||shiftFromText((r.title||'')+' '+(r.description_snippet||'')+' '+(r.qualifications||''))||'';

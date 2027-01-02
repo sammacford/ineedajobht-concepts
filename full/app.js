@@ -284,7 +284,13 @@ function showJobs(list,el){
 }
 function esc(x){return String(x||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 function metaLine(segments){return segments.filter(function(s){return s&&String(s).trim();}).join(' &middot; ');}
-function place(j){return esc(j.mi>0?j.a:(j.loc||j.a))+(j.mi>0?' &middot; '+j.mi+' '+t('miFrom'):'')}
+function place(j){
+  if(j.mi>0){
+    const label=esc(j.a||j.loc||'');
+    return (label?label+' &middot; ':'')+j.mi+' '+t('miFrom');
+  }
+  return esc(j.loc||j.a);
+}
 function excerpt(x,n){
  var v=x.trim().slice(0,n).replace(/\s+\S*$/,'').trim();
  return esc(v||x.slice(0,n))+'…';
